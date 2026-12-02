@@ -13,6 +13,7 @@ import { AchievementsView } from './views/AchievementsView'
 import { ProgressView } from './views/ProgressView'
 import { ReportView } from './views/ReportView'
 import { SettingsView } from './views/SettingsView'
+import { SetupWizard } from './views/SetupWizard'
 import { SoundsView } from './views/SoundsView'
 import { TasksView } from './views/TasksView'
 import { PHASE_LABEL, TimerView } from './views/TimerView'
@@ -61,6 +62,8 @@ export function App() {
   if (!data || !timer) return <div className="loading">Loading…</div>
 
   const activeTab = route.view === 'list' || route.view === 'board' ? 'tasks' : route.view
+  // First run on this computer (desktop): walk through setup before anything else.
+  const showWizard = route.view === 'setup' || (window.api.host === 'desktop' && !data.settings.setupCompletedAt)
 
   return (
     <div className="app">
@@ -100,6 +103,7 @@ export function App() {
         </main>
       </div>
       <TaskDetail />
+      {showWizard && <SetupWizard key={route.view === 'setup' ? (route.step ?? '') : 'first-run'} initialStep={route.view === 'setup' ? route.step : null} />}
     </div>
   )
 }

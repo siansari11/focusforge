@@ -1,5 +1,8 @@
+# Packaging for the Windows installer (and macOS / Linux builds).
+#   npm run dist   →  dist/FocusForge-Setup-<version>.exe
 appId: app.focusforge.desktop
 productName: FocusForge
+copyright: Copyright © 2026 FocusForge contributors
 directories:
   buildResources: resources
   output: dist
@@ -9,15 +12,32 @@ files:
   - resources/**
 asarUnpack:
   - resources/**
+# The Chrome extension ships with the app; the setup wizard copies it to a
+# stable folder and stamps the user's Google client id into it.
+extraResources:
+  - from: dist-extension
+    to: chrome-extension
 win:
   target:
     - target: nsis
       arch: [x64]
   icon: resources/icon.png
+  # No code-signing certificate: Windows SmartScreen may show "Unknown
+  # publisher" – click "More info → Run anyway". Add a certificate via
+  # CSC_LINK / CSC_KEY_PASSWORD to sign releases.
 nsis:
+  # A short assisted install: choose folder → install → finish (launches the
+  # app, whose first-run wizard does the rest). No admin rights needed.
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: FocusForge
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  uninstallDisplayName: FocusForge
+  artifactName: FocusForge-Setup-${version}.${ext}
 mac:
   target: dmg
   icon: resources/icon.png

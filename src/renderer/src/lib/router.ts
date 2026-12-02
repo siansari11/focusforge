@@ -5,12 +5,13 @@
  *   /list/<list>[/<arg>]   task list (inbox|today|upcoming|all|someday|logbook|project|tag|context|search)
  *   /board/<list>[/<arg>]  Kanban board of the same scope
  *   /timer /progress /report /sounds /achievements /settings
+ *   /setup[/<step>]        first-run setup wizard (desktop)
  */
 import { useSyncExternalStore } from 'react'
 import type { ListKey } from '@shared/selectors'
 
 export type PageView = 'timer' | 'progress' | 'report' | 'sounds' | 'achievements' | 'settings'
-export type Route = { view: 'list' | 'board'; list: ListKey } | { view: PageView }
+export type Route = { view: 'list' | 'board'; list: ListKey } | { view: PageView } | { view: 'setup'; step: string | null }
 
 const DEFAULT = '/list/today'
 const PAGES: PageView[] = ['timer', 'progress', 'report', 'sounds', 'achievements', 'settings']
@@ -31,6 +32,7 @@ export function parseRoute(hash: string): Route {
     return { view, list }
   }
   if ((PAGES as string[]).includes(view)) return { view: view as PageView }
+  if (view === 'setup') return { view: 'setup', step: kind || null }
   return parseRoute(`#${DEFAULT}`)
 }
 

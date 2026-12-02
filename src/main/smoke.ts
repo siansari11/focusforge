@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { TimerService } from './timerService'
 
-const ROUTES = ['/list/today', '/list/project/demo-5', '/board/today', '/timer', '/progress', '/report', '/sounds', '/achievements', '/settings']
+const ROUTES = ['/list/today', '/list/project/demo-5', '/board/today', '/timer', '/progress', '/report', '/sounds', '/achievements', '/settings', '/setup/welcome', '/setup/workday', '/setup/google', '/setup/chrome', '/setup/done']
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -45,6 +45,12 @@ export async function runSmokeTest(opts: {
     await wait(900)
     const img = await main.webContents.capturePage()
     fs.writeFileSync(path.join(outDir, `main${route.replace(/\//g, '_')}.png`), img.toPNG())
+    if (route === '/setup/google') {
+      // Also capture the expanded "Yes, sync" state of the wizard.
+      await main.webContents.executeJavaScript(`document.querySelector('.choice')?.click()`)
+      await wait(600)
+      fs.writeFileSync(path.join(outDir, 'main_setup_google_yes.png'), (await main.webContents.capturePage()).toPNG())
+    }
   }
 
   fs.writeFileSync(path.join(outDir, 'widget_collapsed.png'), (await widget.webContents.capturePage()).toPNG())

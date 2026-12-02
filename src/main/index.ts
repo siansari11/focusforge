@@ -20,6 +20,7 @@ import type { AppData, PhaseCompletedEvent, Settings } from '@shared/types'
 import { registerIpc } from './ipcHandlers'
 import { runSmokeTest } from './smoke'
 import { DesktopCloudSync } from './cloud/cloudSync'
+import { ExtensionSetup } from './extensionSetup'
 import { DataStore, JsonFileRepository } from './store'
 import { TimerService } from './timerService'
 import { AppTray } from './tray'
@@ -45,7 +46,12 @@ async function bootstrap(): Promise<void> {
   if ((DEMO || SMOKE) && store.get().tasks.length === 0) {
     store.dispatch({ type: 'data/replace', data: buildDemoData(todayISO(), store.get().settings) })
   }
+  if ((DEMO || SMOKE) && !store.get().settings.setupCompletedAt) {
+    store.dispatch({ type: 'settings/update', patch: { setupCompletedAt: new Date().toISOString() } })
+  }
   const timer = new TimerService(store)
+  const extension = new ExtensionSetup(app.getPath('userData'))
+  extension.refreshIfOutdated()
   // Google account sync (disabled in demo/smoke runs so they never touch the cloud).
   const cloud = DEMO || SMOKE ? null : new DesktopCloudSync(store, app.getPath('userData'), (status) => broadcast(IPC.cloudStatusChanged, status))
 
@@ -127,7 +133,7 @@ async function bootstrap(): Promise<void> {
     notify(store.get(), e)
   })
 
-  registerIpc(store, timer, windows, cloud)
+  registerIpc(store, timer, windows, cloud, extension)
 
   /* ---------------- tray & shortcuts ---------------- */
 
@@ -206,6 +212,18 @@ async function bootstrap(): Promise<void> {
   if (SMOKE) {
     const focusTaskId = store.get().tasks.find((t) => t.title === 'Write first draft')?.id ?? null
     await runSmokeTest({ main: ensureMain(false), widget: ensureWidget(), timer, focusTaskId, outDir: path.resolve('smoke-output') })
+    // Bundled Chrome extension can be prepared and stamped with a client id.
+    if (extension.status().available) {
+      const fakeId = '123456789012-smoketest.apps.googleusercontent.com'
+      extension.setClientId(fakeId)
+      extension.prepare()
+      const manifest = JSON.parse(fs.readFileSync(path.join(extension.status().folder, 'manifest.json'), 'utf8')) as { oauth2?: { client_id?: string } }
+      const ok = manifest.oauth2?.client_id === fakeId
+      console.log(`[smoke] chrome extension prepare: ${ok ? 'OK' : 'FAILED'}`)
+      if (!ok) process.exitCode = 1
+    } else {
+      console.log('[smoke] chrome extension not bundled in this build – skipped')
+    }
     quitting = true
     app.quit()
   }

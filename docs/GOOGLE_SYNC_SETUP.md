@@ -1,5 +1,7 @@
 # Google account sync & the Chrome extension: setup
 
+> **Using the installer?** The app's setup wizard walks you through all of this: you choose downloaded files instead of typing, and it opens the right Google Cloud pages for you. See [INSTALL.md](INSTALL.md). This page is the detailed reference.
+
 FocusForge can keep all your data (tasks, projects, timelines, focus history and settings) in **one small file in your Google account**. Sign in with the same Google account in the desktop app and in the Chrome extension, and both use the same data.
 
 - **Where the file lives:** `focusforge-data.json` in the hidden **app-data folder** of your Google Drive. It doesn't appear in your Drive file list. Only FocusForge (your own Google Cloud project) can read it, and it uses only a few KB of your Google storage.

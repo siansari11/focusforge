@@ -30,7 +30,15 @@ export const IPC = {
   cloudConfigure: 'cloud:configure',
   cloudSignIn: 'cloud:sign-in',
   cloudSignOut: 'cloud:sign-out',
-  cloudSyncNow: 'cloud:sync-now'
+  cloudSyncNow: 'cloud:sync-now',
+  setupImportGoogleClient: 'setup:import-google-client',
+  setupReadClipboard: 'setup:read-clipboard',
+  extStatus: 'setup:extension-status',
+  extSetClientId: 'setup:extension-set-client-id',
+  extImportClient: 'setup:extension-import-client',
+  extPrepare: 'setup:extension-prepare',
+  extOpenChrome: 'setup:extension-open-chrome',
+  extShowFolder: 'setup:extension-show-folder'
 } as const
 
 /** State of Google account sync, for the Settings UI and the sync badge. */
@@ -39,6 +47,44 @@ export interface CloudStatus extends SyncStatus {
   configured: boolean
   /** What the user still needs to do to enable sync, if anything. */
   setupHint: string | null
+  /** Google Cloud project of the configured client (for deep links), if known. */
+  projectId?: string | null
+  /** Client id in use (never the secret), for display. */
+  clientId?: string | null
+}
+
+/** Chrome extension as prepared by the desktop app for "Load unpacked". */
+export interface ExtensionSetupStatus {
+  /** The installer shipped an extension build. */
+  available: boolean
+  /** Folder to pick in chrome://extensions → Load unpacked. */
+  folder: string
+  prepared: boolean
+  clientId: string | null
+  extensionId: string
+  chromeFound: boolean
+}
+
+export interface ImportResult<T> {
+  ok: boolean
+  result?: T
+  error?: string
+}
+
+/** Desktop-only helpers used by the setup wizard and Settings. */
+export interface DesktopSetupApi {
+  /** Pick the downloaded "Desktop app" client JSON and store it. */
+  importGoogleClientFile(): Promise<ImportResult<CloudStatus>>
+  readClipboardText(): Promise<string>
+  extensionStatus(): Promise<ExtensionSetupStatus>
+  /** Writes the Chrome-extension client id into the prepared extension. */
+  setExtensionClientId(clientId: string | null): Promise<ExtensionSetupStatus>
+  importExtensionClientFile(): Promise<ImportResult<ExtensionSetupStatus>>
+  /** (Re)copy the bundled extension into a stable folder. */
+  prepareExtension(): Promise<ExtensionSetupStatus>
+  /** Open chrome://extensions in Google Chrome. Returns false if Chrome wasn't found. */
+  openChromeExtensions(): Promise<boolean>
+  showExtensionFolder(): Promise<void>
 }
 
 export interface CloudApi {
@@ -88,6 +134,8 @@ export interface FocusForgeApi {
 
   /** Google account sync (Drive app-data file). */
   cloud: CloudApi
+  /** Present on desktop only. */
+  setup?: DesktopSetupApi
 
   /** Which shell is hosting the UI – features like the floating widget window are desktop-only. */
   host: 'desktop' | 'extension'

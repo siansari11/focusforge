@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ambientOnlyDuringFocus: false,
   theme: 'system',
   closeToTray: true,
-  launchAtLogin: false,
+  launchAtLogin: true,
   widget: {
     enabled: true,
     alwaysOnTop: true,
@@ -29,7 +29,8 @@ export const DEFAULT_SETTINGS: Settings = {
     toggleWidget: 'CommandOrControl+Alt+F',
     toggleTimer: 'CommandOrControl+Alt+P'
   },
-  weekStartsOn: 1
+  weekStartsOn: 1,
+  setupCompletedAt: null
 }
 
 /** "Never changed" – loses against any real edit when merging. */

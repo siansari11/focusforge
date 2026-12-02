@@ -131,7 +131,7 @@ async function boot(): Promise<Host> {
 let setRemote: (signedIn: boolean) => void = () => undefined
 
 function setupHint(): string | null {
-  return oauthConfigured() ? null : 'This build has no Google OAuth client id. Rebuild the extension with your client id – see docs/GOOGLE_SYNC_SETUP.md.'
+  return oauthConfigured() ? null : 'Not connected yet: in the FocusForge desktop app open Settings → Chrome extension, add the extension client, then click ↻ on FocusForge in chrome://extensions.'
 }
 
 async function ensureSyncAlarm(engine: SyncEngine): Promise<void> {

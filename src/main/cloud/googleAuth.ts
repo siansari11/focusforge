@@ -22,6 +22,7 @@ import { writeFileAtomic } from '../store'
 export interface GoogleClientConfig {
   clientId: string
   clientSecret: string
+  projectId?: string | null
 }
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
@@ -54,7 +55,8 @@ export class GoogleAuth {
   }
 
   setConfig(cfg: GoogleClientConfig): void {
-    writeFileAtomic(this.configFile, JSON.stringify({ clientId: cfg.clientId.trim(), clientSecret: cfg.clientSecret.trim() }))
+    writeFileAtomic(this.configFile, JSON.stringify({ clientId: cfg.clientId.trim(), clientSecret: cfg.clientSecret.trim(), projectId: cfg.projectId ?? null }))
+    this.access = null
   }
 
   isSignedIn(): boolean {

@@ -52,7 +52,7 @@ export class DesktopCloudSync {
       remote: () => (this.auth.isSignedIn() ? this.remote : null),
       device: `Desktop (${os.hostname()})`,
       onStatus: (s) => {
-        this.lastStatus = { ...s, configured: this.auth.config() !== null, setupHint: this.setupHint() }
+        this.lastStatus = { ...s, ...this.clientInfo() }
         this.onStatus(this.lastStatus)
       }
     })
@@ -77,7 +77,7 @@ export class DesktopCloudSync {
   }
 
   status(): CloudStatus {
-    return this.lastStatus ?? { ...this.engine.status(), configured: this.auth.config() !== null, setupHint: this.setupHint() }
+    return { ...(this.lastStatus ?? this.engine.status()), ...this.clientInfo() }
   }
 
   /** True when quitting now would leave edits only on this computer. */
@@ -90,9 +90,15 @@ export class DesktopCloudSync {
     return this.engine.flush(timeoutMs)
   }
 
-  configure(cfg: GoogleClientConfig): CloudStatus {
+  /**
+   * Store (or replace) the Google OAuth client. Changing to a different
+   * client signs out first, because tokens belong to one client.
+   */
+  async configure(cfg: GoogleClientConfig): Promise<CloudStatus> {
+    const current = this.auth.config()
+    if (current && current.clientId !== cfg.clientId.trim() && this.auth.isSignedIn()) await this.signOut()
     this.auth.setConfig(cfg)
-    this.engine.setNextSyncAt(null)
+    this.onStatus(this.status())
     return this.status()
   }
 
@@ -136,7 +142,12 @@ export class DesktopCloudSync {
     return new DriveAppDataStore((o) => this.auth.accessToken(o))
   }
 
+  private clientInfo(): Pick<CloudStatus, 'configured' | 'setupHint' | 'projectId' | 'clientId'> {
+    const cfg = this.auth.config()
+    return { configured: cfg !== null, setupHint: this.setupHint(), projectId: cfg?.projectId ?? null, clientId: cfg?.clientId ?? null }
+  }
+
   private setupHint(): string | null {
-    return this.auth.config() ? null : 'Paste the OAuth client id and secret of a "Desktop app" client from Google Cloud Console (see docs/GOOGLE_SYNC_SETUP.md).'
+    return this.auth.config() ? null : 'Connect a Google Cloud "Desktop app" client – the setup wizard walks you through it.'
   }
 }

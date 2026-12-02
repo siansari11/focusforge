@@ -40,6 +40,17 @@ const api: FocusForgeApi = {
     onStatus: (cb) => subscribe(IPC.cloudStatusChanged, cb)
   },
 
+  setup: {
+    importGoogleClientFile: () => ipcRenderer.invoke(IPC.setupImportGoogleClient),
+    readClipboardText: () => ipcRenderer.invoke(IPC.setupReadClipboard),
+    extensionStatus: () => ipcRenderer.invoke(IPC.extStatus),
+    setExtensionClientId: (id) => ipcRenderer.invoke(IPC.extSetClientId, id),
+    importExtensionClientFile: () => ipcRenderer.invoke(IPC.extImportClient),
+    prepareExtension: () => ipcRenderer.invoke(IPC.extPrepare),
+    openChromeExtensions: () => ipcRenderer.invoke(IPC.extOpenChrome),
+    showExtensionFolder: () => ipcRenderer.invoke(IPC.extShowFolder)
+  },
+
   host: 'desktop',
   platform: process.platform
 }

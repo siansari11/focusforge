@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 — 2026-12-02
+
+- **Windows installer** (`FocusForge-Setup-1.2.0.exe`): short assisted install, no admin rights, shortcuts, launches when finished, Chrome extension bundled
+- **First-run setup wizard**: work rhythm presets, widget and autostart, optional Google sync and Chrome extension
+  - Google client imported from the downloaded JSON or the clipboard instead of typed
+  - Deep links to the exact Google Cloud pages for your project
+  - Plain-language diagnosis of Google errors, each with a one-click fix
+- Chrome extension prepared by the desktop app (client id written into the manifest), so no rebuild is needed
+- All connections can be edited later in Settings, and the wizard can be re-run
+- Start with Windows is now on by default
+
 ## 1.1.0 — 2026-12-02
 
 - **Chrome extension**: the Today widget in the toolbar, the full app in a tab, and a background timer with notifications

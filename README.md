@@ -46,7 +46,11 @@ FocusForge is a free, open-source, offline-first app for planning work and doing
 
 For a feature-by-feature comparison with the app this project was modelled on, see [docs/FEATURES.md](docs/FEATURES.md).
 
-## Getting started
+## Install (Windows)
+
+Download **`FocusForge-Setup-<version>.exe`** and double-click it. The installer takes about three clicks, then FocusForge opens with a **setup wizard**. The wizard covers your work rhythm, optional Google sync and the optional Chrome extension: you pick downloaded files instead of typing, and every Google error comes with a one-click fix. All of it can be changed later in Settings. See [docs/INSTALL.md](docs/INSTALL.md).
+
+## Getting started (development)
 
 Requirements: **Node.js 20+** and npm.
 
@@ -64,7 +68,7 @@ Other scripts:
 | `npm run typecheck` | TypeScript, strict mode, for main, preload and renderer |
 | `npm run lint` | ESLint |
 | `npm run smoke` | Build, launch the real app, screenshot every view to `smoke-output/`, and fail on any renderer error |
-| `npm run dist` | Build the Windows installer (NSIS) into `dist/` |
+| `npm run dist` | Build the Windows installer `dist/FocusForge-Setup-<version>.exe`, with the Chrome extension bundled |
 | `npm run dist:nosign` | Same, but skips the exe resource-editing step. Use this if `dist` fails with *"Cannot create symbolic link"*, which happens on Windows without Developer Mode or admin rights. |
 | `npm run icons` | Regenerate `resources/icon.png` |
 | `npm run build:extension` | Build the Chrome extension into `dist-extension/`, then load it unpacked in `chrome://extensions` |

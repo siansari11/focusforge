@@ -6,6 +6,7 @@ import type { SyncProviderInfo } from '@shared/ipc'
 import type { Settings, WidgetAnchor } from '@shared/types'
 import { playChime } from '../audio/chime'
 import { CloudSyncSection } from '../components/CloudSyncSection'
+import { navigate } from '../lib/router'
 import { Icon } from '../components/Icon'
 import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
@@ -34,6 +35,11 @@ export function SettingsView() {
         <div className="view-title">
           <h1>Settings</h1>
         </div>
+        {window.api.host === 'desktop' && (
+          <button className="btn" onClick={() => navigate('/setup/welcome')}>
+            Run setup wizard again
+          </button>
+        )}
         {status && <span className="status-msg">{status}</span>}
       </header>
 

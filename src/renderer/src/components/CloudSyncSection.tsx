@@ -1,22 +1,25 @@
 import { useState } from 'react'
+import { projectNumberOf } from '@shared/sync/googleSetup'
+import { navigate } from '../lib/router'
 import { useApp } from '../state/store'
+import { ChromeExtensionSetup, DesktopClientConnect, GoogleSignIn, Problem } from './GoogleConnect'
 import { Icon } from './Icon'
 import { timeAgo, timeUntil } from './SyncBadge'
 
 const formatBytes = (n: number | null): string => (n === null ? '—' : n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`)
 
 /**
- * Settings → Google account sync. Sign in once on each device (desktop app
- * and Chrome extension) and they share one small file in your Google Drive's
- * hidden app-data folder.
+ * Settings → Google account sync. Every part of the connection can be
+ * changed here at any time: the Google client, the signed-in account, and
+ * (desktop) the Chrome extension.
  */
 export function CloudSyncSection() {
   const cloud = useApp((s) => s.cloud)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [clientId, setClientId] = useState('')
-  const [clientSecret, setClientSecret] = useState('')
   if (!cloud) return null
+  const desktop = window.api.host === 'desktop'
+  const project = cloud.projectId ?? (cloud.clientId ? projectNumberOf(cloud.clientId) : null)
 
   const run = async (fn: () => Promise<unknown>): Promise<void> => {
     setBusy(true)
@@ -29,70 +32,81 @@ export function CloudSyncSection() {
       setBusy(false)
     }
   }
-  const configure = window.api.cloud.configure
 
   return (
-    <section className="settings-section" aria-labelledby="cloud-sync-h">
-      <h2 id="cloud-sync-h">Google account sync</h2>
-      <p className="hint">
-        Keeps every task, project, timeline and session in one small file in your Google account (a hidden FocusForge folder in Google Drive that only this app can
-        see). Sign in with the same Google account in the desktop app and the Chrome extension to use your data in both. Changes are uploaded in the next 5-minute
-        sync window, only when something changed, and again when you close the app or sign out.
-      </p>
-
-      {!cloud.configured && (
-        <div className="cloud-setup">
-          <p className="hint">
-            <strong>One-time setup:</strong> {cloud.setupHint}
-          </p>
-          {configure && (
-            <>
-              <label className="field">
-                <span>OAuth client ID</span>
-                <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="1234-abc.apps.googleusercontent.com" />
-              </label>
-              <label className="field">
-                <span>OAuth client secret</span>
-                <input type="password" value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder="GOCSPX-…" />
-              </label>
-              <button className="btn" disabled={busy || !clientId.trim() || !clientSecret.trim()} onClick={() => run(() => configure({ clientId, clientSecret }))}>
-                Save
-              </button>
-            </>
+    <>
+      <section className="settings-section" aria-labelledby="cloud-sync-h">
+        <div className="section-head">
+          <h2 id="cloud-sync-h">Google account sync</h2>
+          {desktop && (
+            <button className="btn small" onClick={() => navigate('/setup/google')}>
+              Open setup wizard
+            </button>
           )}
         </div>
-      )}
+        <p className="hint">
+          Keeps every task, project, timeline and session in one small file in your Google account (a hidden FocusForge folder in Google Drive that only this app can
+          see). Changes upload in the next 5-minute window – only when something changed – and when you close the app or sign out.
+        </p>
 
-      {cloud.configured && !cloud.signedIn && (
-        <button className="btn primary" disabled={busy} onClick={() => run(() => window.api.cloud.signIn())}>
-          <Icon name="sync" size={14} /> {busy ? 'Waiting for Google…' : 'Sign in with Google'}
-        </button>
-      )}
-
-      {cloud.signedIn && (
-        <>
-          <dl className="cloud-facts">
-            <dt>Account</dt>
-            <dd>{cloud.email ?? 'Signed in'}</dd>
-            <dt>Last synced</dt>
-            <dd>{cloud.syncing ? 'Syncing now…' : timeAgo(cloud.lastSyncAt)}</dd>
-            <dt>Unsynced changes</dt>
-            <dd>{cloud.dirty ? `Yes – next sync window in ${timeUntil(cloud.nextSyncAt)}` : 'None'}</dd>
-            <dt>Cloud file size</dt>
-            <dd>{formatBytes(cloud.remoteBytes)}</dd>
-          </dl>
-          <div className="btn-row">
-            <button className="btn" disabled={busy || cloud.syncing} onClick={() => run(() => window.api.cloud.syncNow())}>
-              <Icon name="sync" size={14} /> Sync now
+        {desktop ? (
+          <>
+            <div className="settings-sub">Google client</div>
+            <DesktopClientConnect compact />
+            {cloud.configured && (
+              <>
+                <div className="settings-sub">Account</div>
+                <GoogleSignIn />
+              </>
+            )}
+          </>
+        ) : (
+          !cloud.signedIn &&
+          (cloud.configured ? (
+            <button className="btn primary" disabled={busy} onClick={() => run(() => window.api.cloud.signIn())}>
+              <Icon name="sync" size={14} /> {busy ? 'Waiting for Google…' : 'Sign in with Google'}
             </button>
-            <button className="btn" disabled={busy} onClick={() => run(() => window.api.cloud.signOut())}>
-              Sign out
-            </button>
-          </div>
-        </>
-      )}
+          ) : (
+            <p className="hint">
+              <strong>Not connected yet.</strong> Open the FocusForge desktop app → Settings → Chrome extension, then click ↻ on this extension in chrome://extensions.
+            </p>
+          ))
+        )}
 
-      {(error ?? cloud.lastError) && <p className="cloud-error">⚠ {error ?? cloud.lastError}</p>}
-    </section>
+        {cloud.signedIn && (
+          <>
+            <dl className="cloud-facts">
+              <dt>Account</dt>
+              <dd>{cloud.email ?? 'Signed in'}</dd>
+              <dt>Last synced</dt>
+              <dd>{cloud.syncing ? 'Syncing now…' : timeAgo(cloud.lastSyncAt)}</dd>
+              <dt>Unsynced changes</dt>
+              <dd>{cloud.dirty ? `Yes – next sync window in ${timeUntil(cloud.nextSyncAt)}` : 'None'}</dd>
+              <dt>Cloud file size</dt>
+              <dd>{formatBytes(cloud.remoteBytes)}</dd>
+            </dl>
+            <div className="btn-row">
+              <button className="btn" disabled={busy || cloud.syncing} onClick={() => run(() => window.api.cloud.syncNow())}>
+                <Icon name="sync" size={14} /> Sync now
+              </button>
+              <button className="btn" disabled={busy} onClick={() => run(() => window.api.cloud.signOut())}>
+                Sign out
+              </button>
+            </div>
+          </>
+        )}
+
+        {!desktop && <Problem message={error ?? cloud.lastError} project={project} />}
+        {desktop && error && <Problem message={error} project={project} />}
+      </section>
+
+      {desktop && (
+        <section className="settings-section" aria-labelledby="chrome-ext-h">
+          <h2 id="chrome-ext-h">Chrome extension</h2>
+          <p className="hint">Use FocusForge in Chrome: Today widget in the toolbar, full app in a tab, same data through your Google account.</p>
+          <ChromeExtensionSetup />
+        </section>
+      )}
+    </>
   )
 }

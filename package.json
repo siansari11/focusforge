@@ -1,7 +1,7 @@
 {
   "name": "focusforge",
   "productName": "FocusForge",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Pomodoro timer, GTD task planner, Kanban board and progress timeline for the desktop — with an always-on-top Today widget.",
   "main": "./out/main/index.js",
   "author": "FocusForge contributors",
@@ -19,9 +19,9 @@
     "lint": "eslint . --ext .ts,.tsx",
     "smoke": "electron-vite build && electron . --smoke --demo",
     "icons": "node scripts/generate-icons.mjs",
-    "dist": "npm run build && electron-builder --win --publish never",
-    "dist:nosign": "npm run build && electron-builder --win --publish never --config.win.signAndEditExecutable=false",
-    "dist:dir": "npm run build && electron-builder --dir --publish never",
+    "dist": "npm run build && npm run build:extension && electron-builder --win --publish never",
+    "dist:nosign": "npm run build && npm run build:extension && electron-builder --win --publish never --config.win.signAndEditExecutable=false",
+    "dist:dir": "npm run build && npm run build:extension && electron-builder --dir --publish never",
     "build:extension": "vite build --config vite.extension.config.ts",
     "zip:extension": "npm run build:extension && node scripts/zip-extension.mjs"
   },
