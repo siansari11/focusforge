@@ -1,0 +1,209 @@
+import { useState } from 'react'
+import { formatDay } from '@shared/dates'
+import { projectProgress } from '@shared/progress'
+import type { Project } from '@shared/types'
+import { groupByDay, pomodorosOnDay, tasksForBoard, tasksForList, type ListKey } from '@shared/selectors'
+import { Icon } from '../components/Icon'
+import { KanbanBoard } from '../components/KanbanBoard'
+import { QuickAdd } from '../components/QuickAdd'
+import { TaskRow } from '../components/TaskRow'
+import { useToday } from '../lib/hooks'
+import { seriesColor } from '../lib/palette'
+import { listPath, navigate } from '../lib/router'
+import { dispatch, useData } from '../state/store'
+
+const TITLES: Record<string, string> = {
+  inbox: 'Inbox',
+  today: 'Today',
+  upcoming: 'Upcoming',
+  all: 'All tasks',
+  someday: 'Someday',
+  logbook: 'Logbook'
+}
+
+export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board' }) {
+  const data = useData()
+  const today = useToday()
+  const done = pomodorosOnDay(data, today)
+  const goal = data.settings.dailyGoalPomodoros
+  const project = list.kind === 'project' ? data.projects.find((p) => p.id === list.projectId) : undefined
+
+  let title = TITLES[list.kind] ?? ''
+  if (list.kind === 'project') title = project?.name ?? 'Project'
+  if (list.kind === 'tag') title = `#${data.tags.find((t) => t.id === list.tagId)?.name ?? 'tag'}`
+  if (list.kind === 'context') title = list.context
+  if (list.kind === 'search') title = `Search: “${list.query}”`
+
+  const canAdd = list.kind !== 'logbook' && list.kind !== 'search'
+
+  return (
+    <div className="tasks-view">
+      <header className="view-head">
+        <div className="view-title">
+          {project && <span className="project-dot big" style={{ background: seriesColor(project.colorIndex) }} />}
+          <h1>{title}</h1>
+          {list.kind === 'today' && <span className="view-sub">{formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>}
+        </div>
+        <div className="goal" title="Focus intervals completed today vs. your daily goal">
+          <span>
+            Completed <strong>{done}</strong> / {goal} intervals
+          </span>
+          <div className="bar small">
+            <div className="bar-fill" style={{ width: `${Math.min(100, (done / Math.max(1, goal)) * 100)}%` }} />
+          </div>
+        </div>
+        <div className="segmented" role="tablist" aria-label="View mode">
+          <button role="tab" aria-selected={mode === 'list'} className={mode === 'list' ? 'on' : ''} onClick={() => navigate(listPath(list, 'list'))}>
+            <Icon name="list" size={15} /> List
+          </button>
+          <button role="tab" aria-selected={mode === 'board'} className={mode === 'board' ? 'on' : ''} onClick={() => navigate(listPath(list, 'board'))}>
+            <Icon name="board" size={15} /> Kanban
+          </button>
+        </div>
+      </header>
+
+      {project && <ProjectHeader projectId={project.id} />}
+
+      {mode === 'board' ? (
+        <KanbanBoard tasks={tasksForBoard(data, list, today)} list={list} />
+      ) : (
+        <div className="list-scroll">
+          {canAdd && <QuickAdd list={list} today={today} />}
+          <TaskListBody list={list} today={today} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TaskListBody({ list, today }: { list: ListKey; today: string }) {
+  const data = useData()
+  const tasks = tasksForList(data, list, today)
+  const showProject = list.kind !== 'project'
+
+  if (tasks.length === 0) {
+    return (
+      <div className="empty">
+        <Icon name={list.kind === 'logbook' ? 'logbook' : 'check'} size={28} />
+        <p>{list.kind === 'search' ? 'No matching tasks.' : list.kind === 'logbook' ? 'Completed tasks will appear here.' : 'Nothing here yet — add a task above.'}</p>
+      </div>
+    )
+  }
+
+  if (list.kind === 'upcoming') {
+    return (
+      <>
+        {groupByDay(tasks).map((g) => (
+          <section key={g.day} className="task-group">
+            <h2 className="group-head">{formatDay(g.day, { weekday: 'short', month: 'short', day: 'numeric' })}</h2>
+            {g.tasks.map((t) => (
+              <TaskRow key={t.id} task={t} showProject={showProject} />
+            ))}
+          </section>
+        ))}
+      </>
+    )
+  }
+
+  if (list.kind === 'project') {
+    const open = tasks.filter((t) => t.status !== 'done')
+    const closed = tasks.filter((t) => t.status === 'done')
+    return (
+      <>
+        <section className="task-group">
+          {open.map((t) => (
+            <TaskRow key={t.id} task={t} showProject={false} />
+          ))}
+        </section>
+        {closed.length > 0 && (
+          <section className="task-group">
+            <h2 className="group-head">Completed</h2>
+            {closed.map((t) => (
+              <TaskRow key={t.id} task={t} showProject={false} />
+            ))}
+          </section>
+        )}
+      </>
+    )
+  }
+
+  return (
+    <section className="task-group">
+      {tasks.map((t) => (
+        <TaskRow key={t.id} task={t} showProject={showProject} />
+      ))}
+    </section>
+  )
+}
+
+/** Project progress, dates and actions. */
+function ProjectHeader({ projectId }: { projectId: string }) {
+  const data = useData()
+  const project = data.projects.find((p) => p.id === projectId)!
+  const [renaming, setRenaming] = useState(false)
+  const pct = Math.round(projectProgress(projectId, data.tasks) * 100)
+  const tasks = data.tasks.filter((t) => t.projectId === projectId && t.parentId === null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const update = (patch: Partial<Omit<Project, 'id'>>): void => void dispatch({ type: 'project/update', id: projectId, patch })
+  const remove = (keepTasks: boolean): void => {
+    void dispatch({ type: 'project/delete', id: projectId, keepTasks })
+    navigate(keepTasks ? '/list/inbox' : '/list/today')
+  }
+
+  return (
+    <div className="project-head">
+      <div className="project-progress">
+        <div className="bar">
+          <div className="bar-fill" style={{ width: `${pct}%`, background: seriesColor(project.colorIndex) }} />
+        </div>
+        <span>
+          {pct}% · {tasks.filter((t) => t.status === 'done').length}/{tasks.length} tasks
+        </span>
+      </div>
+      <label>
+        Start <input type="date" value={project.startDate ?? ''} onChange={(e) => update({ startDate: e.target.value || null })} />
+      </label>
+      <label>
+        Due <input type="date" value={project.dueDate ?? ''} onChange={(e) => update({ dueDate: e.target.value || null })} />
+      </label>
+      {renaming ? (
+        <input
+          autoFocus
+          defaultValue={project.name}
+          onBlur={(e) => {
+            if (e.target.value.trim()) update({ name: e.target.value.trim() })
+            setRenaming(false)
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        />
+      ) : (
+        <button className="btn small" onClick={() => setRenaming(true)}>
+          Rename
+        </button>
+      )}
+      <button className="btn small" onClick={() => update({ colorIndex: (project.colorIndex + 1) % 8 })} title="Cycle colour">
+        <span className="project-dot" style={{ background: seriesColor(project.colorIndex) }} /> Colour
+      </button>
+      <button className="btn small" onClick={() => update({ archived: true })} title="Hide from sidebar and charts">
+        Archive
+      </button>
+      {confirmDelete ? (
+        <span className="confirm-inline" role="group" aria-label="Confirm delete">
+          <button className="btn small danger" onClick={() => remove(true)}>
+            Delete, keep {tasks.length} task(s) in Inbox
+          </button>
+          <button className="btn small danger" onClick={() => remove(false)}>
+            Delete with tasks
+          </button>
+          <button className="btn small" onClick={() => setConfirmDelete(false)}>
+            Cancel
+          </button>
+        </span>
+      ) : (
+        <button className="btn small danger" onClick={() => setConfirmDelete(true)}>
+          Delete
+        </button>
+      )}
+    </div>
+  )
+}

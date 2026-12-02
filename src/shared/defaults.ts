@@ -1,0 +1,86 @@
+import type { AppData, Settings, Task, Project, Tag } from './types'
+
+export const SCHEMA_VERSION = 1
+
+export const DEFAULT_SETTINGS: Settings = {
+  focusMinutes: 25,
+  shortBreakMinutes: 5,
+  longBreakMinutes: 15,
+  longBreakEvery: 4,
+  autoStartBreaks: true,
+  autoStartFocus: false,
+  dailyGoalPomodoros: 8,
+  chimeEnabled: true,
+  chimeVolume: 0.6,
+  notifications: true,
+  ambientOnlyDuringFocus: false,
+  theme: 'system',
+  closeToTray: true,
+  launchAtLogin: false,
+  widget: {
+    enabled: true,
+    alwaysOnTop: true,
+    anchor: 'top-center',
+    x: null,
+    y: null,
+    opacity: 0.97
+  },
+  shortcuts: {
+    toggleWidget: 'CommandOrControl+Alt+F',
+    toggleTimer: 'CommandOrControl+Alt+P'
+  },
+  weekStartsOn: 1
+}
+
+export function emptyData(): AppData {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    tasks: [],
+    projects: [],
+    tags: [],
+    sessions: [],
+    settings: structuredClone(DEFAULT_SETTINGS)
+  }
+}
+
+/** Fill in every field of a task so partial input is always valid. */
+export function makeTask(partial: Partial<Task> & Pick<Task, 'id' | 'title'>, now: string): Task {
+  return {
+    notes: '',
+    projectId: null,
+    parentId: null,
+    status: 'todo',
+    priority: 0,
+    tagIds: [],
+    context: '',
+    plannedFor: null,
+    startDate: null,
+    dueDate: null,
+    someday: false,
+    estimatedPomodoros: 1,
+    completedPomodoros: 0,
+    focusSeconds: 0,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+    order: Date.parse(now) || 0,
+    ...partial
+  }
+}
+
+export function makeProject(partial: Partial<Project> & Pick<Project, 'id' | 'name'>, now: string): Project {
+  return {
+    notes: '',
+    colorIndex: 0,
+    startDate: null,
+    dueDate: null,
+    archived: false,
+    order: Date.parse(now) || 0,
+    createdAt: now,
+    ...partial
+  }
+}
+
+export function makeTag(partial: Partial<Tag> & Pick<Tag, 'id' | 'name'>): Tag {
+  return { colorIndex: 0, ...partial }
+}

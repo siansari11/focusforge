@@ -1,0 +1,177 @@
+/**
+ * Domain model for FocusForge.
+ *
+ * Everything persisted to disk lives in {@link AppData}. The shape is versioned
+ * (see `schemaVersion`) and migrated by `migrate()` in `./migrations.ts`, so new
+ * fields can be added safely: give them a default in `./defaults.ts` and, if
+ * needed, a migration step.
+ *
+ * Dates are stored as strings:
+ *  - `ISODate`     → calendar day, `YYYY-MM-DD` (local time, no zone)
+ *  - `ISODateTime` → full timestamp, `new Date().toISOString()`
+ */
+
+export type ID = string
+export type ISODate = string
+export type ISODateTime = string
+
+/** Kanban columns. The order here is the board order. */
+export const TASK_STATUSES = ['todo', 'next', 'doing', 'done'] as const
+export type TaskStatus = (typeof TASK_STATUSES)[number]
+
+export const STATUS_LABELS: Record<TaskStatus, string> = {
+  todo: 'To Do',
+  next: 'Next Action',
+  doing: 'Doing',
+  done: 'Done'
+}
+
+/** 0 = none, 1 = low, 2 = medium, 3 = high */
+export type Priority = 0 | 1 | 2 | 3
+
+export interface Task {
+  id: ID
+  title: string
+  notes: string
+  /** Owning project, or `null` for Inbox tasks. */
+  projectId: ID | null
+  /** Parent task for sub-tasks (one level deep in the UI, any depth in data). */
+  parentId: ID | null
+  status: TaskStatus
+  priority: Priority
+  tagIds: ID[]
+  /** GTD context such as `@computer`, `@home`, `@phone`. */
+  context: string
+  /** Day the user plans to work on it ("Today" list is built from this). */
+  plannedFor: ISODate | null
+  /** Optional start of the work window – used by the progress timeline. */
+  startDate: ISODate | null
+  /** Deadline. */
+  dueDate: ISODate | null
+  /** GTD "Someday / Maybe" bucket – hidden from Today/Upcoming. */
+  someday: boolean
+  /** How many Pomodoro intervals the user expects this to take. */
+  estimatedPomodoros: number
+  /** Completed focus intervals logged against this task. */
+  completedPomodoros: number
+  /** Total focused seconds logged against this task (incl. partial sessions). */
+  focusSeconds: number
+  completedAt: ISODateTime | null
+  createdAt: ISODateTime
+  updatedAt: ISODateTime
+  /** Sort key inside a list / Kanban column (ascending). */
+  order: number
+}
+
+export interface Project {
+  id: ID
+  name: string
+  notes: string
+  /** Index into the categorical chart palette – stable per project. */
+  colorIndex: number
+  startDate: ISODate | null
+  dueDate: ISODate | null
+  archived: boolean
+  order: number
+  createdAt: ISODateTime
+}
+
+export interface Tag {
+  id: ID
+  name: string
+  colorIndex: number
+}
+
+export type TimerPhase = 'focus' | 'shortBreak' | 'longBreak'
+
+/** One finished (or abandoned) timer interval – the raw material for reports. */
+export interface FocusSession {
+  id: ID
+  phase: TimerPhase
+  taskId: ID | null
+  projectId: ID | null
+  startedAt: ISODateTime
+  endedAt: ISODateTime
+  /** Seconds actually spent (pauses excluded). */
+  seconds: number
+  /** `true` when the interval ran to the end; `false` when stopped early. */
+  completed: boolean
+}
+
+export type ThemePreference = 'system' | 'light' | 'dark'
+export type WidgetAnchor = 'top-center' | 'top-left' | 'top-right' | 'custom'
+
+export interface WidgetSettings {
+  enabled: boolean
+  alwaysOnTop: boolean
+  anchor: WidgetAnchor
+  /** Only used when `anchor === 'custom'` (set by dragging the widget). */
+  x: number | null
+  y: number | null
+  opacity: number
+}
+
+export interface Settings {
+  focusMinutes: number
+  shortBreakMinutes: number
+  longBreakMinutes: number
+  /** A long break follows every N focus intervals. */
+  longBreakEvery: number
+  autoStartBreaks: boolean
+  autoStartFocus: boolean
+  dailyGoalPomodoros: number
+  /** Play a chime when an interval ends. */
+  chimeEnabled: boolean
+  chimeVolume: number
+  /** Show an OS notification when an interval ends. */
+  notifications: boolean
+  /** Fade ambient sounds in only during focus intervals. */
+  ambientOnlyDuringFocus: boolean
+  theme: ThemePreference
+  closeToTray: boolean
+  launchAtLogin: boolean
+  widget: WidgetSettings
+  shortcuts: {
+    toggleWidget: string
+    toggleTimer: string
+  }
+  /** 0 = Sunday, 1 = Monday */
+  weekStartsOn: 0 | 1
+}
+
+export interface AppData {
+  schemaVersion: number
+  tasks: Task[]
+  projects: Project[]
+  tags: Tag[]
+  sessions: FocusSession[]
+  settings: Settings
+}
+
+/* ------------------------------------------------------------------------- */
+/* Timer                                                                      */
+/* ------------------------------------------------------------------------- */
+
+export type TimerStatus = 'idle' | 'running' | 'paused'
+
+export interface TimerState {
+  phase: TimerPhase
+  status: TimerStatus
+  /** Length of the current interval in ms. */
+  durationMs: number
+  /** Remaining ms – authoritative while paused/idle. */
+  remainingMs: number
+  /** Epoch ms when the running interval will end (null unless running). */
+  endsAt: number | null
+  /** Epoch ms when the current interval was first started. */
+  startedAt: number | null
+  /** Focus intervals completed in the current long-break cycle. */
+  cycleCount: number
+  taskId: ID | null
+}
+
+export interface PhaseCompletedEvent {
+  phase: TimerPhase
+  taskId: ID | null
+  nextPhase: TimerPhase
+}

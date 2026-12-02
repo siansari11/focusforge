@@ -1,0 +1,184 @@
+/**
+ * The Today widget: a slim always-on-top bar at the top of the screen.
+ *
+ *  ┌──────────────────────────────────────────────────────────────────────┐
+ *  │ ⋮⋮  🍅 Write first draft ▾            ◔ 18:42   ▶  ⏭   ⤢   –          │
+ *  └──────────────────────────────────────────────────────────────────────┘
+ *     └─ click to drop down today's tasks, each with its own ▶ Pomodoro button
+ *
+ * It shares the timer and data with the main window through the main
+ * process, so starting a Pomodoro here shows up there and vice versa.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { formatClock } from '@shared/dates'
+import { pomodorosOnDay, tasksForList } from '@shared/selectors'
+import type { Task } from '@shared/types'
+import { playChime } from '../audio/chime'
+import { Icon } from '../components/Icon'
+import { parseQuickAdd } from '../components/QuickAdd'
+import { useApplyTheme, useRemaining, useToday } from '../lib/hooks'
+import { seriesColor } from '../lib/palette'
+import { dispatch, timerCommand, useApp } from '../state/store'
+
+const PHASE_SHORT = { focus: 'Focus', shortBreak: 'Break', longBreak: 'Long break' } as const
+
+export function Widget() {
+  const data = useApp((s) => s.data)
+  const timer = useApp((s) => s.timer)
+  const today = useToday()
+  const remaining = useRemaining(timer)
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  useApplyTheme(data?.settings.theme)
+
+  // Chime lives here: the widget window always exists, even when hidden.
+  const chime = useRef({ enabled: true, volume: 0.6 })
+  chime.current = { enabled: data?.settings.chimeEnabled ?? true, volume: data?.settings.chimeVolume ?? 0.6 }
+  useEffect(
+    () =>
+      window.api.onPhaseCompleted((e) => {
+        if (chime.current.enabled) playChime(e.phase === 'focus' ? 'toBreak' : 'toFocus', chime.current.volume)
+      }),
+    []
+  )
+
+  // Tell the main process how tall we are so the window fits the dropdown.
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => window.api.setWidgetHeight(Math.ceil(el.getBoundingClientRect().height) + 12))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // Close the dropdown when the user clicks elsewhere on the desktop.
+  useEffect(() => {
+    const onBlur = (): void => setOpen(false)
+    window.addEventListener('blur', onBlur)
+    return () => window.removeEventListener('blur', onBlur)
+  }, [])
+
+  if (!data || !timer) return <div ref={rootRef} className="widget" />
+
+  const tasks = tasksForList(data, { kind: 'today' }, today)
+  const current = timer.taskId ? data.tasks.find((t) => t.id === timer.taskId) : undefined
+  const fraction = timer.durationMs ? remaining / timer.durationMs : 0
+  const done = pomodorosOnDay(data, today)
+  const running = timer.status === 'running'
+
+  return (
+    <div ref={rootRef} className={`widget phase-${timer.phase}${open ? ' open' : ''}`}>
+      <div className="widget-bar">
+        <span className="widget-grip" title="Drag to move">
+          <Icon name="grip" size={14} />
+        </span>
+
+        <button
+          className="widget-task"
+          data-testid="widget-toggle"
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          onClick={() => setOpen(!open)}
+          title={current ? current.title : "Today's tasks"}
+        >
+          <Icon name="tomato" size={16} className="widget-tomato" />
+          <span className="widget-task-title">
+            {timer.phase !== 'focus' && timer.status !== 'idle' ? PHASE_SHORT[timer.phase] : current ? current.title : `Today · ${tasks.length} task${tasks.length === 1 ? '' : 's'}`}
+          </span>
+          <Icon name="chevronDown" size={14} className="widget-caret" />
+        </button>
+
+        <span className="widget-clock" title={`${PHASE_SHORT[timer.phase]}${timer.status === 'paused' ? ' (paused)' : ''}`}>
+          <MiniRing fraction={fraction} />
+          <span className={timer.status === 'idle' ? 'widget-time idle' : 'widget-time'}>{formatClock(remaining)}</span>
+        </span>
+
+        <button className="widget-btn primary" aria-label={running ? 'Pause' : 'Start'} title={running ? 'Pause' : 'Start'} onClick={() => void timerCommand({ type: 'toggle' })}>
+          <Icon name={running ? 'pause' : 'play'} size={14} />
+        </button>
+        <button className="widget-btn" aria-label="Skip to next interval" title="Skip" onClick={() => void timerCommand({ type: 'skip' })}>
+          <Icon name="skip" size={13} />
+        </button>
+        <button className="widget-btn" aria-label="Open FocusForge" title="Open full app" onClick={() => window.api.openMain()}>
+          <Icon name="external" size={14} />
+        </button>
+        <button className="widget-btn" aria-label="Hide widget" title="Hide (Ctrl+Alt+F to bring back)" onClick={() => window.api.toggleWidget()}>
+          <Icon name="close" size={14} />
+        </button>
+      </div>
+
+      {open && (
+        <div className="widget-panel" role="listbox" aria-label="Today's tasks">
+          <div className="widget-panel-head">
+            <span>Today</span>
+            <span className="widget-goal">
+              {done} / {data.settings.dailyGoalPomodoros} 🍅
+            </span>
+          </div>
+          <ul className="widget-list">
+            {tasks.length === 0 && <li className="widget-empty">Nothing planned for today.</li>}
+            {tasks.map((t) => (
+              <WidgetTaskRow key={t.id} task={t} active={timer.taskId === t.id} running={running && timer.taskId === t.id && timer.phase === 'focus'} colorIndex={data.projects.find((p) => p.id === t.projectId)?.colorIndex} />
+            ))}
+          </ul>
+          <WidgetQuickAdd today={today} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function WidgetTaskRow({ task, active, running, colorIndex }: { task: Task; active: boolean; running: boolean; colorIndex?: number }) {
+  return (
+    <li className={active ? 'widget-row active' : 'widget-row'} role="option" aria-selected={active}>
+      <input type="checkbox" className="check" aria-label={`Complete ${task.title}`} checked={false} onChange={() => void dispatch({ type: 'task/toggleComplete', id: task.id })} />
+      {colorIndex !== undefined ? <span className="project-dot" style={{ background: seriesColor(colorIndex) }} /> : <span className="project-dot inbox" />}
+      <button className="widget-row-title" onClick={() => void timerCommand({ type: 'selectTask', taskId: task.id })} title="Select without starting">
+        {task.title}
+      </button>
+      <span className="widget-row-pomo">
+        {task.completedPomodoros}/{task.estimatedPomodoros}
+      </span>
+      <button
+        className={running ? 'widget-btn primary running' : 'widget-btn primary'}
+        aria-label={running ? `Pause ${task.title}` : `Start Pomodoro for ${task.title}`}
+        title={running ? 'Pause' : 'Start Pomodoro'}
+        onClick={() => void timerCommand({ type: 'toggle', taskId: task.id })}
+      >
+        <Icon name={running ? 'pause' : 'play'} size={12} />
+      </button>
+    </li>
+  )
+}
+
+function WidgetQuickAdd({ today }: { today: string }) {
+  const [text, setText] = useState('')
+  return (
+    <div className="widget-add">
+      <Icon name="plus" size={14} />
+      <input
+        value={text}
+        placeholder="Add a task for today"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={async (e) => {
+          if (e.key === 'Enter' && text.trim()) {
+            const parsed = await parseQuickAdd(text)
+            await dispatch({ type: 'task/add', task: { ...parsed, plannedFor: today } })
+            setText('')
+          }
+        }}
+      />
+    </div>
+  )
+}
+
+function MiniRing({ fraction }: { fraction: number }) {
+  const r = 8
+  const c = 2 * Math.PI * r
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden className="mini-ring">
+      <circle cx={10} cy={10} r={r} className="ring-track" strokeWidth={3} fill="none" />
+      <circle cx={10} cy={10} r={r} className="ring-progress" strokeWidth={3} fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(1, fraction)))} transform="rotate(-90 10 10)" strokeLinecap="round" />
+    </svg>
+  )
+}

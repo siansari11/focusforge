@@ -1,0 +1,113 @@
+# FocusForge
+
+**Pomodoro timer · GTD task planner · Kanban board · parallel progress timeline · always-on-top Today widget**
+
+FocusForge is a free, open-source, offline-first desktop app for planning work and doing it in focused intervals. It covers everything a typical Pomodoro + task-planner app does, plus two extras:
+
+- **Parallel progress chart.** Every project, and every task inside it, is drawn as a bar on a shared timeline. The filled part of each bar shows how far along it is, so you can see at a glance which streams of work are ahead, behind or overdue.
+- **Today widget.** A slim bar pinned to the top of your screen. It shows the running timer, and its dropdown lists today's tasks with a ▶ Pomodoro button next to each one. You don't need to open the full app.
+
+![Tasks](docs/screenshots/tasks.png)
+
+| Parallel progress | Today widget |
+|---|---|
+| ![Progress](docs/screenshots/progress.png) | ![Widget](docs/screenshots/widget.png) |
+
+| Kanban | Report | Timer |
+|---|---|---|
+| ![Kanban](docs/screenshots/kanban.png) | ![Report](docs/screenshots/report.png) | ![Timer](docs/screenshots/timer.png) |
+
+---
+
+## Features
+
+| Area | What you get |
+|---|---|
+| **Pomodoro timer** | Focus, short-break and long-break intervals you can set yourself. A long break comes after every *N* focus intervals. Breaks and focus can start automatically. Restart, skip and stop controls. Cycle dots. A desktop notification and a synthesized chime when an interval ends. The timer keeps going while every window is hidden. |
+| **Tasks (GTD)** | Inbox, Today, Upcoming (grouped by day), All, Someday/Maybe and Logbook lists. Projects, sub-tasks, tags, GTD contexts (`@computer`), priority, a "do on" date, start date, deadline, Pomodoro estimate and notes. Search covers titles, notes, tags and contexts. |
+| **Quick add** | Type `Write report @computer #work !2 ~3` to set the context, tag, priority and Pomodoro estimate in one line. |
+| **Kanban board** | Columns: To Do → Next Action → Doing → Done. Drag and drop between and within columns. Available for any list, project, tag or context. |
+| **Progress** | Parallel **Timeline** (Gantt-style, zoom by days, weeks or months, with a today line and overdue markers), **Side by side** progress bars, and a **Table** view. Hover any bar for its details; click it to open the task. |
+| **Report** | Focused time, Pomodoros, tasks completed, average per active day and current streak. Focus minutes per day, time by task, time by project, and completed intervals by hour of day. Ranges: today, 7, 30 or 90 days, or all time. |
+| **Sounds** | A 10-channel ambient mixer: rain, thunderstorm, wind, waves, stream, fireplace, birds, and white, pink and brown noise. Each sound is generated live (no audio files) and has its own volume. You can set it to play only during focus intervals. |
+| **Achievements** | Streaks, lifetime totals and 11 badges. This is a local, private stand-in for an online leaderboard. |
+| **Today widget** | Always on top, can be dragged anywhere, and remembers its position. Choose top centre, left or right, and set its opacity. Global shortcut `Ctrl+Alt+F`. |
+| **System** | Tray icon with quick controls. Global start/pause shortcut `Ctrl+Alt+P`. Close to tray, launch at login, and light, dark or system theme. |
+| **Your data** | Stored locally as one JSON file. Export a JSON backup (and restore it), tasks as CSV, or dated tasks as an iCalendar `.ics` file for Outlook, Google or Apple Calendar. |
+| **Integrations** | A pluggable sync provider interface. Calendar export works today. Google Tasks and Microsoft To Do are scaffolded (see [docs/SYNC.md](docs/SYNC.md)). |
+
+For a feature-by-feature comparison with the app this project was modelled on, see [docs/FEATURES.md](docs/FEATURES.md).
+
+## Getting started
+
+Requirements: **Node.js 20+** and npm.
+
+```bash
+npm install
+npm run dev          # start with hot reload
+```
+
+Other scripts:
+
+| Command | Purpose |
+|---|---|
+| `npm run demo` | Build and run with a throw-away profile pre-filled with sample data |
+| `npm test` | Unit tests (Vitest) for the timer engine, reducer, lists, progress model, stats, exporters and migrations |
+| `npm run typecheck` | TypeScript, strict mode, for main, preload and renderer |
+| `npm run lint` | ESLint |
+| `npm run smoke` | Build, launch the real app, screenshot every view to `smoke-output/`, and fail on any renderer error |
+| `npm run dist` | Build the Windows installer (NSIS) into `dist/` |
+| `npm run dist:nosign` | Same, but skips the exe resource-editing step. Use this if `dist` fails with *"Cannot create symbolic link"*, which happens on Windows without Developer Mode or admin rights. |
+| `npm run icons` | Regenerate `resources/icon.png` |
+
+You can also load sample data from inside the app: **Settings → Your data → Load sample data**.
+
+### Keyboard
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+Alt+F` | Show / hide the Today widget (global) |
+| `Ctrl+Alt+P` | Start / pause the timer (global) |
+| `Enter` in quick add | Create the task |
+| `Esc` | Close the task detail panel |
+
+You can change the global shortcuts in Settings.
+
+## Architecture in one picture
+
+```
+┌────────────────────────── main process ──────────────────────────┐
+│  DataStore ──(reduce(action))──▶ AppData ──▶ JsonFileRepository  │
+│      ▲                              │                             │
+│      │ dispatch            'changed'│ broadcast                   │
+│  TimerService (pure engine + ticker) ──▶ notifications, tray      │
+└──────┼──────────────────────────────┼─────────────────────────────┘
+       │ IPC (typed, preload bridge)  │
+┌──────┴──────────┐            ┌──────┴──────────┐
+│  Main window    │            │  Today widget   │
+│  React + Zustand│            │  React + Zustand│
+└─────────────────┘            └─────────────────┘
+```
+
+- **`src/shared`** holds pure, framework-free TypeScript: the domain types, the action reducer, the timer state machine, the GTD selectors, the progress model, stats and exporters. It is fully unit-tested and is the place to add business logic.
+- **`src/main`** is the Electron main process. It owns the single source of truth (data and timer), persistence, windows, the tray, shortcuts and sync providers.
+- **`src/preload`** exposes a typed, minimal `window.api` with context isolation on.
+- **`src/renderer`** holds two React entry points: the full app (`index.html`) and the widget (`widget.html`).
+
+Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to add features is in [docs/EXTENDING.md](docs/EXTENDING.md).
+
+## Data location
+
+| OS | Path |
+|---|---|
+| Windows | `%APPDATA%\FocusForge\focusforge-data.json` |
+| macOS | `~/Library/Application Support/FocusForge/focusforge-data.json` |
+| Linux | `~/.config/FocusForge/focusforge-data.json` |
+
+Writes are atomic: the app writes a temp file and then renames it. If the file can't be read, it is backed up next to the original and never silently overwritten.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
+"Pomodoro" is a registered trademark of Francesco Cirillo. This project is not affiliated with him, or with any other Pomodoro app.

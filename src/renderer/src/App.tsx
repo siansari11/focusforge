@@ -1,0 +1,107 @@
+import { useEffect, useRef } from 'react'
+import { formatClock } from '@shared/dates'
+import { ambient } from './audio/ambient'
+import { Icon, type IconName } from './components/Icon'
+import { Sidebar } from './components/Sidebar'
+import { TaskDetail } from './components/TaskDetail'
+import { useApplyTheme, useRemaining } from './lib/hooks'
+import { navigate, useRoute, type Route } from './lib/router'
+import { useApp } from './state/store'
+import { AchievementsView } from './views/AchievementsView'
+import { ProgressView } from './views/ProgressView'
+import { ReportView } from './views/ReportView'
+import { SettingsView } from './views/SettingsView'
+import { SoundsView } from './views/SoundsView'
+import { TasksView } from './views/TasksView'
+import { PHASE_LABEL, TimerView } from './views/TimerView'
+
+const TABS: Array<{ id: Route['view'] | 'tasks'; label: string; icon: IconName; path: string }> = [
+  { id: 'tasks', label: 'Tasks', icon: 'list', path: '/list/today' },
+  { id: 'timer', label: 'Timer', icon: 'timer', path: '/timer' },
+  { id: 'progress', label: 'Progress', icon: 'progress', path: '/progress' },
+  { id: 'report', label: 'Report', icon: 'chart', path: '/report' },
+  { id: 'sounds', label: 'Sounds', icon: 'sound', path: '/sounds' },
+  { id: 'achievements', label: 'Achievements', icon: 'trophy', path: '/achievements' },
+  { id: 'settings', label: 'Settings', icon: 'settings', path: '/settings' }
+]
+
+export function App() {
+  const data = useApp((s) => s.data)
+  const timer = useApp((s) => s.timer)
+  const route = useRoute()
+  useApplyTheme(data?.settings.theme)
+  const lastTasksPath = useRef('/list/today')
+
+  // Remember the last task list so the "Tasks" tab returns to it.
+  useEffect(() => {
+    if (route.view === 'list' || route.view === 'board') lastTasksPath.current = location.hash.slice(1)
+  }, [route])
+
+  // Main process can ask us to show a route (e.g. widget → "open in app").
+  useEffect(() => window.api.onNavigate((r) => navigate(r)), [])
+
+  // Optional: ambient sounds only while focusing.
+  const onlyFocus = data?.settings.ambientOnlyDuringFocus ?? false
+  useEffect(() => {
+    ambient.setDucked(onlyFocus && !(timer?.phase === 'focus' && timer.status === 'running'))
+  }, [onlyFocus, timer?.phase, timer?.status])
+
+  if (!data || !timer) return <div className="loading">Loading…</div>
+
+  const activeTab = route.view === 'list' || route.view === 'board' ? 'tasks' : route.view
+
+  return (
+    <div className="app">
+      <Sidebar route={route} />
+      <div className="main">
+        <nav className="topnav" aria-label="Sections">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              className={activeTab === t.id ? 'tab on' : 'tab'}
+              aria-current={activeTab === t.id ? 'page' : undefined}
+              onClick={() => navigate(t.id === 'tasks' ? lastTasksPath.current : t.path)}
+            >
+              <Icon name={t.icon} size={18} />
+              <span>{t.label}</span>
+            </button>
+          ))}
+          <MiniTimer />
+        </nav>
+        <main className="content">
+          {route.view === 'list' || route.view === 'board' ? (
+            <TasksView list={route.list} mode={route.view} />
+          ) : route.view === 'timer' ? (
+            <TimerView />
+          ) : route.view === 'progress' ? (
+            <ProgressView />
+          ) : route.view === 'report' ? (
+            <ReportView />
+          ) : route.view === 'sounds' ? (
+            <SoundsView />
+          ) : route.view === 'achievements' ? (
+            <AchievementsView />
+          ) : (
+            <SettingsView />
+          )}
+        </main>
+      </div>
+      <TaskDetail />
+    </div>
+  )
+}
+
+/** Compact timer readout in the top bar, visible from every view. */
+function MiniTimer() {
+  const timer = useApp((s) => s.timer)!
+  const remaining = useRemaining(timer)
+  const task = useApp((s) => s.data?.tasks.find((t) => t.id === timer.taskId))
+  if (timer.status === 'idle') return null
+  return (
+    <button className={`mini-timer phase-${timer.phase}`} onClick={() => navigate('/timer')} title={task ? `${PHASE_LABEL[timer.phase]}: ${task.title}` : PHASE_LABEL[timer.phase]}>
+      <Icon name={timer.status === 'running' ? 'timer' : 'pause'} size={15} />
+      <span className="mini-time">{formatClock(remaining)}</span>
+      {task && <span className="mini-task">{task.title}</span>}
+    </button>
+  )
+}
