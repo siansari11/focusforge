@@ -428,3 +428,6 @@ input[type='range'] { accent-color: var(--accent); }
 a.btn { text-decoration: none; color: inherit; }
 a.btn.primary { color: var(--accent-ink); }
 .connect-block > .btn { align-self: flex-start; }
+.startup-error { height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 32px; text-align: center; color: var(--accent); }
+.startup-error h1 { color: var(--text); font-size: 22px; }
+.startup-error p { color: var(--text-2); max-width: 520px; margin: 0; }

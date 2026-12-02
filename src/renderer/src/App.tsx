@@ -31,6 +31,7 @@ const TABS: Array<{ id: Route['view'] | 'tasks'; label: string; icon: IconName; 
 export function App() {
   const data = useApp((s) => s.data)
   const timer = useApp((s) => s.timer)
+  const loadError = useApp((s) => s.loadError)
   const route = useRoute()
   useApplyTheme(data?.settings.theme)
   const lastTasksPath = useRef('/list/today')
@@ -59,6 +60,7 @@ export function App() {
     ambient.setDucked(onlyFocus && !(timer?.phase === 'focus' && timer.status === 'running'))
   }, [onlyFocus, timer?.phase, timer?.status])
 
+  if (loadError) return <StartupError message={loadError} />
   if (!data || !timer) return <div className="loading">Loading…</div>
 
   const activeTab = route.view === 'list' || route.view === 'board' ? 'tasks' : route.view
@@ -104,6 +106,24 @@ export function App() {
       </div>
       <TaskDetail />
       {showWizard && <SetupWizard key={route.view === 'setup' ? (route.step ?? '') : 'first-run'} initialStep={route.view === 'setup' ? route.step : null} />}
+    </div>
+  )
+}
+
+/** Shown instead of an endless "Loading…" when the window can't reach the app. */
+function StartupError({ message }: { message: string }) {
+  return (
+    <div className="startup-error" role="alert">
+      <Icon name="tomato" size={36} />
+      <h1>FocusForge couldn&apos;t start properly</h1>
+      <p>{message}</p>
+      <p className="hint">
+        Usually this means an older copy of FocusForge is still running in the background. Quit it from the tray icon (🍅 near the clock → Quit), then open FocusForge
+        again. Your data is safe.
+      </p>
+      <button className="btn primary" onClick={() => location.reload()}>
+        Try again
+      </button>
     </div>
   )
 }

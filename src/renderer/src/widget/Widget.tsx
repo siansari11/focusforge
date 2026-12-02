@@ -25,6 +25,7 @@ const PHASE_SHORT = { focus: 'Focus', shortBreak: 'Break', longBreak: 'Long brea
 export function Widget({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const data = useApp((s) => s.data)
   const timer = useApp((s) => s.timer)
+  const loadError = useApp((s) => s.loadError)
   const today = useToday()
   const remaining = useRemaining(timer)
   const [open, setOpen] = useState(defaultOpen)
@@ -60,6 +61,12 @@ export function Widget({ defaultOpen = false }: { defaultOpen?: boolean }) {
     return () => window.removeEventListener('blur', onBlur)
   }, [defaultOpen])
 
+  if (loadError)
+    return (
+      <div ref={rootRef} className="widget">
+        <div className="widget-empty">FocusForge couldn&apos;t start: {loadError}. Quit it from the tray and open it again.</div>
+      </div>
+    )
   if (!data || !timer) return <div ref={rootRef} className="widget" />
 
   const tasks = tasksForList(data, { kind: 'today' }, today)

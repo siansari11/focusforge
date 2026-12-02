@@ -5,6 +5,9 @@
  *   windows     – the full app + the top-of-screen Today widget
  *   tray        – quick controls from the notification area
  *
+ * Environment:
+ *   FOCUSFORGE_USER_DATA=<dir>  use another data folder (portable use, testing)
+ *
  * CLI flags (handy for development and CI):
  *   --demo   use a throw-away profile pre-filled with sample data
  *   --smoke  render every view, save screenshots to ./smoke-output, quit
@@ -30,7 +33,11 @@ const args = process.argv.slice(1)
 const DEMO = args.includes('--demo')
 const SMOKE = args.includes('--smoke')
 
-if (DEMO || SMOKE) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'focusforge-demo-')))
+if (process.env.FOCUSFORGE_USER_DATA) app.setPath('userData', path.resolve(process.env.FOCUSFORGE_USER_DATA))
+else if (DEMO || SMOKE) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'focusforge-demo-')))
+// Development runs (`npm run dev`) get their own data folder and instance lock,
+// so they can never collide with – or hand over to – the installed app.
+else if (!app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'FocusForge-dev'))
 app.setAppUserModelId('app.focusforge.desktop')
 
 if (!SMOKE && !app.requestSingleInstanceLock()) {
