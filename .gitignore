@@ -7,3 +7,4 @@ smoke-output/
 dist-extension/
 focusforge-extension.zip
 extension.config.json
+*.tsbuildinfo
