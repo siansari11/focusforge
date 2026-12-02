@@ -5,6 +5,7 @@ import { emptyData } from '@shared/defaults'
 import type { SyncProviderInfo } from '@shared/ipc'
 import type { Settings, WidgetAnchor } from '@shared/types'
 import { playChime } from '../audio/chime'
+import { CloudSyncSection } from '../components/CloudSyncSection'
 import { Icon } from '../components/Icon'
 import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
@@ -23,6 +24,9 @@ export function SettingsView() {
   }, [])
 
   const archived = data.projects.filter((p) => p.archived)
+  // The floating widget window, tray and global shortcuts only exist on desktop;
+  // in Chrome the widget is the toolbar popup.
+  const desktop = window.api.host === 'desktop'
 
   return (
     <div className="settings-view">
@@ -34,6 +38,8 @@ export function SettingsView() {
       </header>
 
       <div className="settings-scroll">
+        <CloudSyncSection />
+
         <Section title="Pomodoro timer">
           <NumberField label="Focus (minutes)" value={s.focusMinutes} min={1} max={180} onChange={(v) => set({ focusMinutes: v })} />
           <NumberField label="Short break (minutes)" value={s.shortBreakMinutes} min={1} max={60} onChange={(v) => set({ shortBreakMinutes: v })} />
@@ -56,6 +62,7 @@ export function SettingsView() {
           </div>
         </Section>
 
+        {desktop && (
         <Section title="Today widget">
           <p className="hint">
             A slim bar pinned to the top of your screen with today&apos;s tasks and a Pomodoro button next to each — no need to open the full app. Drag it anywhere by its left
@@ -79,6 +86,7 @@ export function SettingsView() {
             <input type="range" min={0.5} max={1} step={0.01} value={s.widget.opacity} onChange={(e) => set({ widget: { opacity: Number(e.target.value) } })} />
           </div>
         </Section>
+        )}
 
         <Section title="Appearance & system">
           <div className="field">
@@ -96,10 +104,14 @@ export function SettingsView() {
               <option value={0}>Sunday</option>
             </select>
           </div>
-          <Toggle label="Keep running in the tray when the window is closed" checked={s.closeToTray} onChange={(v) => set({ closeToTray: v })} />
-          <Toggle label="Launch at login (installed app only)" checked={s.launchAtLogin} onChange={(v) => set({ launchAtLogin: v })} />
-          <TextField label="Shortcut: show/hide widget" value={s.shortcuts.toggleWidget} onChange={(v) => set({ shortcuts: { toggleWidget: v } })} />
-          <TextField label="Shortcut: start/pause timer" value={s.shortcuts.toggleTimer} onChange={(v) => set({ shortcuts: { toggleTimer: v } })} />
+          {desktop && (
+            <>
+              <Toggle label="Keep running in the tray when the window is closed" checked={s.closeToTray} onChange={(v) => set({ closeToTray: v })} />
+              <Toggle label="Launch at login (installed app only)" checked={s.launchAtLogin} onChange={(v) => set({ launchAtLogin: v })} />
+              <TextField label="Shortcut: show/hide widget" value={s.shortcuts.toggleWidget} onChange={(v) => set({ shortcuts: { toggleWidget: v } })} />
+              <TextField label="Shortcut: start/pause timer" value={s.shortcuts.toggleTimer} onChange={(v) => set({ shortcuts: { toggleTimer: v } })} />
+            </>
+          )}
         </Section>
 
         <Section title="Tags">

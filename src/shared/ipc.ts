@@ -6,6 +6,7 @@
  */
 import type { Action } from './actions'
 import type { TimerCommand } from './timer/engine'
+import type { SyncStatus } from './sync/engine'
 import type { AppData, ID, PhaseCompletedEvent, TimerState } from './types'
 
 export const IPC = {
@@ -23,8 +24,33 @@ export const IPC = {
   exportData: 'io:export',
   importData: 'io:import',
   listSyncProviders: 'sync:list',
-  runSync: 'sync:run'
+  runSync: 'sync:run',
+  cloudStatus: 'cloud:status',
+  cloudStatusChanged: 'cloud:status-changed',
+  cloudConfigure: 'cloud:configure',
+  cloudSignIn: 'cloud:sign-in',
+  cloudSignOut: 'cloud:sign-out',
+  cloudSyncNow: 'cloud:sync-now'
 } as const
+
+/** State of Google account sync, for the Settings UI and the sync badge. */
+export interface CloudStatus extends SyncStatus {
+  /** False until Google OAuth credentials are available on this host. */
+  configured: boolean
+  /** What the user still needs to do to enable sync, if anything. */
+  setupHint: string | null
+}
+
+export interface CloudApi {
+  status(): Promise<CloudStatus>
+  signIn(): Promise<CloudStatus>
+  /** Pushes pending edits first, then disconnects. */
+  signOut(): Promise<CloudStatus>
+  syncNow(): Promise<CloudStatus>
+  /** Desktop only: store the "Desktop app" OAuth client from Google Cloud Console. */
+  configure?(cfg: { clientId: string; clientSecret: string }): Promise<CloudStatus>
+  onStatus(cb: (status: CloudStatus) => void): () => void
+}
 
 export type ExportFormat = 'json' | 'csv' | 'ics'
 
@@ -60,6 +86,11 @@ export interface FocusForgeApi {
   listSyncProviders(): Promise<SyncProviderInfo[]>
   runSync(providerId: string): Promise<string>
 
-  /** `process.platform` of the host, e.g. 'win32'. */
+  /** Google account sync (Drive app-data file). */
+  cloud: CloudApi
+
+  /** Which shell is hosting the UI – features like the floating widget window are desktop-only. */
+  host: 'desktop' | 'extension'
+  /** `process.platform` of the host, e.g. 'win32' (or 'web'). */
   platform: string
 }

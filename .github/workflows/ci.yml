@@ -18,6 +18,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run lint
+      - name: Build Chrome extension
+        run: npm run build:extension
       - name: Smoke test (launch app, screenshot every view)
         run: npm run smoke
       - uses: actions/upload-artifact@v4

@@ -72,6 +72,39 @@ See the header comment in `shared/progress.ts`. In short:
 - **Project progress:** the estimate-weighted mean of its top-level tasks.
 - **Span:** start = `startDate` → `plannedFor` → created day. End = `dueDate` → completed day → an estimate-based fallback.
 
+## Cloud sync (Google account)
+
+```
+ desktop main process                         Chrome extension service worker
+ ┌───────────────────────────┐                ┌───────────────────────────┐
+ │ AppStore ─ local edit ─▶ markDirty()       │ AppStore ─ local edit ─▶ markDirty()
+ │ SyncEngine ◀─ 5-min timer │                │ SyncEngine ◀─ chrome.alarm (5 min)
+ │ GoogleAuth (loopback+PKCE)│                │ chrome.identity.getAuthToken
+ └─────────────┬─────────────┘                └─────────────┬─────────────┘
+               │        pull → merge → push                 │
+               ▼                                            ▼
+        Google Drive  appDataFolder / focusforge-data.json  (compact JSON)
+```
+
+- `shared/sync/engine.ts` is platform-neutral. Both hosts run the same class, injecting storage for its bookkeeping and a `RemoteStore`.
+- **Dirty flag.** Every local edit sets `dirty` and persists it immediately: `sync-state.json` on desktop, `chrome.storage` in the browser. That is how edits left by a crash are found on the next start (`recover()`).
+- **Sync window.** `syncIfDirty()` runs every 5 minutes and is a no-op when nothing changed. The Drive file `version` is remembered, so an unchanged cloud file is never downloaded again.
+- **Flush.** Desktop `before-quit` delays exit up to 8 s. The extension flushes when its last page disconnects. Sign-out always flushes first.
+- **Merge** (`shared/sync/merge.ts`). Newest `updatedAt` wins per task, project and tag, with deterministic tie-breaking. Tombstones record deletions and are pruned after 120 days. Sessions are unioned. Device-local settings are never overwritten. References are repaired after merging.
+- **Schema.** v2 added `updatedAt` on projects and tags, `tombstones`, and `settingsUpdatedAt`. Older files migrate automatically.
+
+## Chrome extension
+
+`src/extension/` reuses the whole React renderer:
+
+| Piece | Role |
+|---|---|
+| `background.ts` | Service worker. Owns `AppStore`, `TimerController` and `SyncEngine`, and persists them in `chrome.storage.local`. A `chrome.alarms` alarm marks each interval end, and another opens the sync window. |
+| `protocol.ts` | Typed request/response and broadcast messages over a `chrome.runtime` Port (the browser's IPC). |
+| `clientApi.ts` | Implements `FocusForgeApi` for pages, so `window.api` works exactly as it does on desktop. Exports and imports go through browser downloads and a file picker. |
+| `app.html` / `popup.html` | The full app in a tab, and the Today widget as the toolbar popup. |
+| `vite.extension.config.ts` | Builds everything to `dist-extension/` and generates `manifest.json` (MV3) with the fixed `key` and your OAuth client id. |
+
 ## Persistence
 
 `JsonFileRepository` writes `focusforge-data.json` in Electron's `userData` folder, via a temp file and an atomic rename. An unreadable file is copied to `*.corrupt-<timestamp>` before the app starts fresh. To use a different backend, implement `Repository { load(); save(data) }` and pass it to `new DataStore(...)` in `main/index.ts`.

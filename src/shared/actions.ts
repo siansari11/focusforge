@@ -9,7 +9,7 @@
  */
 import { makeProject, makeTag, makeTask } from './defaults'
 import { migrate } from './migrations'
-import type { AppData, FocusSession, ID, Project, Settings, Tag, Task, TaskStatus } from './types'
+import { DEVICE_LOCAL_SETTINGS, type AppData, type FocusSession, type ID, type Project, type Settings, type Tag, type Task, type TaskStatus, type Tombstone } from './types'
 
 export type NewTask = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>> & { title: string }
 export type NewProject = Partial<Omit<Project, 'id' | 'createdAt'>> & { name: string }
@@ -77,7 +77,9 @@ export function reduce(data: AppData, action: Action, ctx: ReduceContext): Reduc
 
     case 'task/delete': {
       const doomed = collectDescendants(data.tasks, action.id)
-      return { data: { ...data, tasks: data.tasks.filter((t) => !doomed.has(t.id)) } }
+      return {
+        data: { ...data, tasks: data.tasks.filter((t) => !doomed.has(t.id)), tombstones: bury(data.tombstones, doomed, ctx.now) }
+      }
     }
 
     case 'task/move': {
@@ -109,34 +111,43 @@ export function reduce(data: AppData, action: Action, ctx: ReduceContext): Reduc
 
     case 'project/update':
       return {
-        data: { ...data, projects: data.projects.map((p) => (p.id === action.id ? { ...p, ...action.patch, id: p.id } : p)) }
+        data: {
+          ...data,
+          projects: data.projects.map((p) => (p.id === action.id ? { ...p, ...action.patch, id: p.id, updatedAt: ctx.now } : p))
+        }
       }
 
     case 'project/delete': {
       const projects = data.projects.filter((p) => p.id !== action.id)
+      const doomed = new Set<ID>([action.id])
       const tasks = action.keepTasks
         ? data.tasks.map((t) => (t.projectId === action.id ? { ...t, projectId: null, updatedAt: ctx.now } : t))
-        : data.tasks.filter((t) => t.projectId !== action.id)
-      return { data: { ...data, projects, tasks } }
+        : data.tasks.filter((t) => (t.projectId === action.id ? (doomed.add(t.id), false) : true))
+      return { data: { ...data, projects, tasks, tombstones: bury(data.tombstones, doomed, ctx.now) } }
     }
 
     case 'tag/add': {
       const existing = data.tags.find((t) => t.name.toLowerCase() === action.name.trim().toLowerCase())
       if (existing) return { data, createdId: existing.id }
       const id = ctx.newId()
-      const tag = makeTag({ id, name: action.name.trim(), colorIndex: action.colorIndex ?? nextColorIndex(data.tags.map((t) => t.colorIndex)) })
+      const tag = makeTag({ id, name: action.name.trim(), colorIndex: action.colorIndex ?? nextColorIndex(data.tags.map((t) => t.colorIndex)) }, ctx.now)
       return { data: { ...data, tags: [...data.tags, tag] }, createdId: id }
     }
 
     case 'tag/update':
-      return { data: { ...data, tags: data.tags.map((t) => (t.id === action.id ? { ...t, ...action.patch, id: t.id } : t)) } }
+      return {
+        data: { ...data, tags: data.tags.map((t) => (t.id === action.id ? { ...t, ...action.patch, id: t.id, updatedAt: ctx.now } : t)) }
+      }
 
     case 'tag/delete':
       return {
         data: {
           ...data,
           tags: data.tags.filter((t) => t.id !== action.id),
-          tasks: data.tasks.map((t) => (t.tagIds.includes(action.id) ? { ...t, tagIds: t.tagIds.filter((x) => x !== action.id) } : t))
+          tasks: data.tasks.map((t) =>
+            t.tagIds.includes(action.id) ? { ...t, tagIds: t.tagIds.filter((x) => x !== action.id), updatedAt: ctx.now } : t
+          ),
+          tombstones: bury(data.tombstones, [action.id], ctx.now)
         }
       }
 
@@ -162,15 +173,44 @@ export function reduce(data: AppData, action: Action, ctx: ReduceContext): Reduc
       return { data: { ...data, sessions, tasks }, createdId: id }
     }
 
-    case 'settings/update':
-      return { data: { ...data, settings: deepMerge(data.settings, action.patch) } }
+    case 'settings/update': {
+      // Only settings that sync bump the timestamp; widget position etc. stay local.
+      const synced = Object.keys(action.patch).some((k) => !(DEVICE_LOCAL_SETTINGS as readonly string[]).includes(k))
+      return {
+        data: { ...data, settings: deepMerge(data.settings, action.patch), settingsUpdatedAt: synced ? ctx.now : data.settingsUpdatedAt }
+      }
+    }
 
-    case 'data/replace':
-      return { data: migrate(action.data) }
+    case 'data/replace': {
+      // Import / sample data / "clear all": anything that disappears is
+      // recorded as deleted, so sync removes it on other devices too. Every
+      // incoming entity is stamped as edited now, so it wins the next merge.
+      const next = migrate(action.data)
+      const incoming = new Set([...next.tasks, ...next.projects, ...next.tags].map((e) => e.id))
+      const gone = [...data.tasks, ...data.projects, ...data.tags].map((e) => e.id).filter((id) => !incoming.has(id))
+      const stamp = <T extends { updatedAt: string }>(e: T): T => ({ ...e, updatedAt: ctx.now })
+      return {
+        data: {
+          ...next,
+          tasks: next.tasks.map(stamp),
+          projects: next.projects.map(stamp),
+          tags: next.tags.map(stamp),
+          settingsUpdatedAt: ctx.now,
+          tombstones: bury([...data.tombstones, ...next.tombstones].filter((t) => !incoming.has(t.id)), gone, ctx.now)
+        }
+      }
+    }
   }
 }
 
 /* ------------------------------------------------------------------------- */
+
+/** Add (or refresh) tombstones for deleted ids. */
+function bury(existing: Tombstone[], ids: Iterable<ID>, now: string): Tombstone[] {
+  const byId = new Map(existing.map((t) => [t.id, t]))
+  for (const id of ids) byId.set(id, { id, deletedAt: now })
+  return [...byId.values()]
+}
 
 function mapTask(data: AppData, id: ID, fn: (t: Task) => Task): AppData {
   return { ...data, tasks: data.tasks.map((t) => (t.id === id ? fn(t) : t)) }

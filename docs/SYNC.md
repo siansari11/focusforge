@@ -1,5 +1,9 @@
 # Sync & integrations
 
+> **Device-to-device sync is built in.** The desktop app and the Chrome extension share your data through your Google account; see [GOOGLE_SYNC_SETUP.md](GOOGLE_SYNC_SETUP.md). The engine lives in `src/shared/sync/` (`engine.ts`, `merge.ts`, `drive.ts`).
+>
+> This page covers something different: **integration providers** that exchange tasks with *other* apps (calendar files, Google Tasks, Microsoft To Do).
+
 Providers live in `src/main/sync/index.ts` and implement:
 
 ```ts

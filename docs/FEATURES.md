@@ -28,9 +28,11 @@ FocusForge was built as a free replacement for *Focus Commit: Pomodoro Timer & T
 | Report: by project | ✅ | Report |
 | White noise / curated sounds | ✅ 10 procedural sounds, mixable | Sounds |
 | Leaderboard | ↔️ Replaced with **local achievements and streaks**, because an online leaderboard needs a server and an account | Achievements |
+| Cloud sync between devices (premium) | ✅ **Google account sync**: one file in your Google Drive app-data folder, shared by the desktop app and the Chrome extension | Settings → Google account sync |
+| Use in a browser | ✅ **Chrome extension**: toolbar widget and full app in a tab | `npm run build:extension` |
 | Sync with Google Tasks / Microsoft To Do (premium) | 🧩 Provider interface plus stubs. Needs your own OAuth client id; see [SYNC.md](SYNC.md) | Settings → Sync |
 | Calendar synchronisation (premium) | ✅ One-way: export dated tasks to `.ics` | Settings → Your data / Sync |
-| Sign in / cloud account | ➖ Not needed: everything is local and private. Use JSON backup to move data | Settings → Your data |
+| Sign in / cloud account | ✅ Optional: sign in with Google. Without it everything stays local | Settings → Google account sync |
 | "Boost Productivity" / Premium / Feedback pages | ➖ Store and promotion pages, not app features | — |
 
 ## Beyond the original

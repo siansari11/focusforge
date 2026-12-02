@@ -2,16 +2,22 @@
 
 **Pomodoro timer · GTD task planner · Kanban board · parallel progress timeline · always-on-top Today widget**
 
-FocusForge is a free, open-source, offline-first desktop app for planning work and doing it in focused intervals. It covers everything a typical Pomodoro + task-planner app does, plus two extras:
+FocusForge is a free, open-source, offline-first app for planning work and doing it in focused intervals. It runs on the **desktop (Windows, macOS, Linux)** and as a **Chrome extension**, and the two stay in sync through your Google account. It covers everything a typical Pomodoro + task-planner app does, plus these extras:
 
 - **Parallel progress chart.** Every project, and every task inside it, is drawn as a bar on a shared timeline. The filled part of each bar shows how far along it is, so you can see at a glance which streams of work are ahead, behind or overdue.
 - **Today widget.** A slim bar pinned to the top of your screen. It shows the running timer, and its dropdown lists today's tasks with a ▶ Pomodoro button next to each one. You don't need to open the full app.
+- **Chrome extension.** The same widget sits in your browser toolbar, and the whole app opens in a tab.
+- **Google account sync.** Everything is kept in one small file in your Google account (Drive's hidden app-data folder). Edits sync in 5-minute windows, only when something changed. Pending edits are also pushed when you close the app or sign out, and edits left over from a crash are pushed on the next start.
 
 ![Tasks](docs/screenshots/tasks.png)
 
 | Parallel progress | Today widget |
 |---|---|
 | ![Progress](docs/screenshots/progress.png) | ![Widget](docs/screenshots/widget.png) |
+
+| Chrome toolbar widget |
+|---|
+| ![Extension popup](docs/screenshots/extension-popup.png) |
 
 | Kanban | Report | Timer |
 |---|---|---|
@@ -34,6 +40,8 @@ FocusForge is a free, open-source, offline-first desktop app for planning work a
 | **Today widget** | Always on top, can be dragged anywhere, and remembers its position. Choose top centre, left or right, and set its opacity. Global shortcut `Ctrl+Alt+F`. |
 | **System** | Tray icon with quick controls. Global start/pause shortcut `Ctrl+Alt+P`. Close to tray, launch at login, and light, dark or system theme. |
 | **Your data** | Stored locally as one JSON file. Export a JSON backup (and restore it), tasks as CSV, or dated tasks as an iCalendar `.ics` file for Outlook, Google or Apple Calendar. |
+| **Google account sync** | Desktop and Chrome extension share one compact file in your Google Drive app-data folder. Sync runs every 5 minutes only if something changed, flushes on quit and sign-out, recovers after crashes, and merges per item with deletions tracked. Setup: [docs/GOOGLE_SYNC_SETUP.md](docs/GOOGLE_SYNC_SETUP.md). |
+| **Chrome extension** | The toolbar popup is the Today widget, and the full app opens in a tab. The timer runs in the background with notifications. Shortcut `Alt+Shift+F`. |
 | **Integrations** | A pluggable sync provider interface. Calendar export works today. Google Tasks and Microsoft To Do are scaffolded (see [docs/SYNC.md](docs/SYNC.md)). |
 
 For a feature-by-feature comparison with the app this project was modelled on, see [docs/FEATURES.md](docs/FEATURES.md).
@@ -59,6 +67,16 @@ Other scripts:
 | `npm run dist` | Build the Windows installer (NSIS) into `dist/` |
 | `npm run dist:nosign` | Same, but skips the exe resource-editing step. Use this if `dist` fails with *"Cannot create symbolic link"*, which happens on Windows without Developer Mode or admin rights. |
 | `npm run icons` | Regenerate `resources/icon.png` |
+| `npm run build:extension` | Build the Chrome extension into `dist-extension/`, then load it unpacked in `chrome://extensions` |
+| `npm run zip:extension` | Build and zip the extension (`focusforge-extension.zip`) |
+
+### Chrome extension and Google sync
+
+1. Follow [docs/GOOGLE_SYNC_SETUP.md](docs/GOOGLE_SYNC_SETUP.md) once: create a Google Cloud project and two OAuth clients.
+2. Run `npm run build:extension`. In `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and choose `dist-extension`.
+3. Sign in under **Settings → Google account sync** in both the desktop app and the extension.
+
+The extension works without Google too: your data is then stored only in that browser.
 
 You can also load sample data from inside the app: **Settings → Your data → Load sample data**.
 
@@ -93,6 +111,7 @@ You can change the global shortcuts in Settings.
 - **`src/main`** is the Electron main process. It owns the single source of truth (data and timer), persistence, windows, the tray, shortcuts and sync providers.
 - **`src/preload`** exposes a typed, minimal `window.api` with context isolation on.
 - **`src/renderer`** holds two React entry points: the full app (`index.html`) and the widget (`widget.html`).
+- **`src/extension`** contains the Chrome extension. A service worker plays the main process's role (same `AppStore`, `TimerController` and `SyncEngine`). A `window.api` built on `chrome.runtime` ports lets the unchanged React app run in a tab and in the popup.
 
 Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to add features is in [docs/EXTENDING.md](docs/EXTENDING.md).
 

@@ -22,22 +22,23 @@ import { dispatch, timerCommand, useApp } from '../state/store'
 
 const PHASE_SHORT = { focus: 'Focus', shortBreak: 'Break', longBreak: 'Long break' } as const
 
-export function Widget() {
+export function Widget({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const data = useApp((s) => s.data)
   const timer = useApp((s) => s.timer)
   const today = useToday()
   const remaining = useRemaining(timer)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const rootRef = useRef<HTMLDivElement>(null)
   useApplyTheme(data?.settings.theme)
 
-  // Chime lives here: the widget window always exists, even when hidden.
+  // Desktop: the chime lives here because the widget window always exists.
+  // (In the browser the full-app tab plays it instead – the popup is short-lived.)
   const chime = useRef({ enabled: true, volume: 0.6 })
   chime.current = { enabled: data?.settings.chimeEnabled ?? true, volume: data?.settings.chimeVolume ?? 0.6 }
   useEffect(
     () =>
       window.api.onPhaseCompleted((e) => {
-        if (chime.current.enabled) playChime(e.phase === 'focus' ? 'toBreak' : 'toFocus', chime.current.volume)
+        if (chime.current.enabled && window.api.host === 'desktop') playChime(e.phase === 'focus' ? 'toBreak' : 'toFocus', chime.current.volume)
       }),
     []
   )
@@ -53,10 +54,11 @@ export function Widget() {
 
   // Close the dropdown when the user clicks elsewhere on the desktop.
   useEffect(() => {
+    if (defaultOpen) return
     const onBlur = (): void => setOpen(false)
     window.addEventListener('blur', onBlur)
     return () => window.removeEventListener('blur', onBlur)
-  }, [])
+  }, [defaultOpen])
 
   if (!data || !timer) return <div ref={rootRef} className="widget" />
 

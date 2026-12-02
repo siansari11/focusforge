@@ -31,6 +31,16 @@ const api: FocusForgeApi = {
   listSyncProviders: () => ipcRenderer.invoke(IPC.listSyncProviders),
   runSync: (id) => ipcRenderer.invoke(IPC.runSync, id),
 
+  cloud: {
+    status: () => ipcRenderer.invoke(IPC.cloudStatus),
+    signIn: () => ipcRenderer.invoke(IPC.cloudSignIn),
+    signOut: () => ipcRenderer.invoke(IPC.cloudSignOut),
+    syncNow: () => ipcRenderer.invoke(IPC.cloudSyncNow),
+    configure: (cfg) => ipcRenderer.invoke(IPC.cloudConfigure, cfg),
+    onStatus: (cb) => subscribe(IPC.cloudStatusChanged, cb)
+  },
+
+  host: 'desktop',
   platform: process.platform
 }
 

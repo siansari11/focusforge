@@ -54,3 +54,9 @@ html.widget-html #root { height: auto; }
 .widget-empty { padding: 10px 8px; color: var(--text-3); font-size: 13px; }
 .widget-add { display: flex; align-items: center; gap: 6px; margin: 6px 4px 0; padding: 0 8px; border: 1px dashed var(--border); border-radius: 8px; color: var(--text-3); }
 .widget-add input { flex: 1; border: 0; background: transparent; padding: 6px 0; font-size: 13px; outline: none; }
+
+/* Chrome extension toolbar popup: fixed width, no drag region, no outer margin. */
+html.ext-popup body { width: 460px; margin: 0; }
+html.ext-popup .widget { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+html.ext-popup .widget-bar { -webkit-app-region: no-drag; }
+html.ext-popup .widget-grip { display: none; }

@@ -4,3 +4,6 @@ dist/
 smoke-output/
 *.log
 .DS_Store
+dist-extension/
+focusforge-extension.zip
+extension.config.json

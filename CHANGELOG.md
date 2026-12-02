@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12-02
+
+- **Chrome extension**: the Today widget in the toolbar, the full app in a tab, and a background timer with notifications
+- **Google account sync**: desktop and browser share one compact file in the Google Drive app-data folder
+  - 5-minute sync windows that upload only when something changed
+  - Flush on quit and sign-out, plus recovery of unsynced edits after a crash or forced close
+  - Per-item merge with tracked deletions; device-specific settings stay local
+- Sync status badge in the top bar, and a sync section in Settings
+- Shared `AppStore` and `TimerController` (one implementation for desktop and browser)
+- Data schema v2 (`updatedAt` on projects and tags, tombstones), migrated automatically
+
 ## 1.0.0 — 2026-12-02
 
 First release.

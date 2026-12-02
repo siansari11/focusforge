@@ -5,12 +5,15 @@
  */
 import { create } from 'zustand'
 import type { Action } from '@shared/actions'
+import type { CloudStatus } from '@shared/ipc'
 import type { TimerCommand } from '@shared/timer/engine'
 import type { AppData, ID, TimerState } from '@shared/types'
 
 interface AppState {
   data: AppData | null
   timer: TimerState | null
+  /** Google account sync status. */
+  cloud: CloudStatus | null
   /** Task open in the detail panel. */
   selectedTaskId: ID | null
   select: (id: ID | null) => void
@@ -19,6 +22,7 @@ interface AppState {
 export const useApp = create<AppState>((set) => ({
   data: null,
   timer: null,
+  cloud: null,
   selectedTaskId: null,
   select: (id) => set({ selectedTaskId: id })
 }))
@@ -34,8 +38,9 @@ export async function connectStore(): Promise<void> {
   started = true
   window.api.onDataChanged((data) => useApp.setState({ data }))
   window.api.onTimerChanged((timer) => useApp.setState({ timer }))
-  const [data, timer] = await Promise.all([window.api.getData(), window.api.getTimer()])
-  useApp.setState({ data, timer })
+  window.api.cloud.onStatus((cloud) => useApp.setState({ cloud }))
+  const [data, timer, cloud] = await Promise.all([window.api.getData(), window.api.getTimer(), window.api.cloud.status()])
+  useApp.setState({ data, timer, cloud })
 }
 
 /** For components that only render after the store connected. */

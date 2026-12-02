@@ -157,9 +157,11 @@ export function Sidebar({ route }: { route: Route }) {
           <Icon name="plus" size={17} />
           <span className="nav-label">Add project</span>
         </button>
-        <button className="icon-btn" title="Show / hide the Today widget (Ctrl+Alt+F)" onClick={() => window.api.toggleWidget()}>
-          <Icon name="widget" />
-        </button>
+        {window.api.host === 'desktop' && (
+          <button className="icon-btn" title="Show / hide the Today widget (Ctrl+Alt+F)" onClick={() => window.api.toggleWidget()}>
+            <Icon name="widget" />
+          </button>
+        )}
       </div>
     </nav>
   )

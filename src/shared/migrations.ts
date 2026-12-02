@@ -9,7 +9,7 @@
  * `migrate()` is also the import path for backups, so it must tolerate partial
  * or slightly malformed input and always return a complete `AppData`.
  */
-import { DEFAULT_SETTINGS, SCHEMA_VERSION, emptyData, makeProject, makeTag, makeTask } from './defaults'
+import { DEFAULT_SETTINGS, EPOCH, SCHEMA_VERSION, emptyData, makeProject, makeTag, makeTask } from './defaults'
 import type { AppData } from './types'
 
 type Raw = Record<string, unknown>
@@ -17,7 +17,10 @@ type Step = (data: Raw) => Raw
 
 const STEPS: Record<number, Step> = {
   // 0 → 1: pre-release files had no schemaVersion; nothing to transform.
-  0: (d) => ({ ...d, schemaVersion: 1 })
+  0: (d) => ({ ...d, schemaVersion: 1 }),
+  // 1 → 2: sync support. Projects/tags gain `updatedAt` (filled by normalize
+  // from createdAt / epoch), data gains `tombstones` and `settingsUpdatedAt`.
+  1: (d) => ({ ...d, tombstones: [], settingsUpdatedAt: EPOCH })
 }
 
 export function migrate(input: unknown): AppData {
@@ -50,6 +53,10 @@ function normalize(raw: Raw): AppData {
       .filter((t) => typeof t.id === 'string')
       .map((t) => makeTag({ ...(t as object), id: String(t.id), name: String(t.name ?? 'tag') })),
     sessions: arr(raw.sessions).filter((s) => typeof s.id === 'string') as unknown as AppData['sessions'],
+    tombstones: arr(raw.tombstones)
+      .filter((t) => typeof t.id === 'string' && typeof t.deletedAt === 'string')
+      .map((t) => ({ id: String(t.id), deletedAt: String(t.deletedAt) })),
+    settingsUpdatedAt: typeof raw.settingsUpdatedAt === 'string' ? raw.settingsUpdatedAt : EPOCH,
     settings: {
       ...DEFAULT_SETTINGS,
       ...(settingsRaw as object),

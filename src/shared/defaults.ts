@@ -1,6 +1,6 @@
 import type { AppData, Settings, Task, Project, Tag } from './types'
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 export const DEFAULT_SETTINGS: Settings = {
   focusMinutes: 25,
@@ -32,6 +32,9 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStartsOn: 1
 }
 
+/** "Never changed" – loses against any real edit when merging. */
+export const EPOCH = '1970-01-01T00:00:00.000Z'
+
 export function emptyData(): AppData {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -39,7 +42,9 @@ export function emptyData(): AppData {
     projects: [],
     tags: [],
     sessions: [],
-    settings: structuredClone(DEFAULT_SETTINGS)
+    settings: structuredClone(DEFAULT_SETTINGS),
+    settingsUpdatedAt: EPOCH,
+    tombstones: []
   }
 }
 
@@ -77,10 +82,11 @@ export function makeProject(partial: Partial<Project> & Pick<Project, 'id' | 'na
     archived: false,
     order: Date.parse(now) || 0,
     createdAt: now,
+    updatedAt: partial.createdAt ?? now,
     ...partial
   }
 }
 
-export function makeTag(partial: Partial<Tag> & Pick<Tag, 'id' | 'name'>): Tag {
-  return { colorIndex: 0, ...partial }
+export function makeTag(partial: Partial<Tag> & Pick<Tag, 'id' | 'name'>, now: string = EPOCH): Tag {
+  return { colorIndex: 0, updatedAt: now, ...partial }
 }

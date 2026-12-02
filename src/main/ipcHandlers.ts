@@ -7,8 +7,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Action } from '@shared/actions'
 import { toCSV, toICS, toJSON } from '@shared/exporters'
-import { IPC, type ExportFormat } from '@shared/ipc'
+import { IPC, type CloudStatus, type ExportFormat } from '@shared/ipc'
 import type { TimerCommand } from '@shared/timer/engine'
+import type { DesktopCloudSync } from './cloud/cloudSync'
 import type { DataStore } from './store'
 import { providers } from './sync'
 import type { TimerService } from './timerService'
@@ -19,7 +20,7 @@ export interface WindowController {
   setWidgetHeight(height: number): void
 }
 
-export function registerIpc(store: DataStore, timer: TimerService, windows: WindowController): void {
+export function registerIpc(store: DataStore, timer: TimerService, windows: WindowController, cloud: DesktopCloudSync | null): void {
   ipcMain.handle(IPC.getData, () => store.get())
   ipcMain.handle(IPC.dispatch, (_e, action: Action) => store.dispatch(action))
 
@@ -55,6 +56,26 @@ export function registerIpc(store: DataStore, timer: TimerService, windows: Wind
     store.dispatch({ type: 'data/replace', data: parsed })
     return true
   })
+
+  const noCloud = (): CloudStatus => ({
+    configured: false,
+    setupHint: 'Cloud sync is off in demo mode.',
+    signedIn: false,
+    syncing: false,
+    dirty: false,
+    dirtySince: null,
+    lastSyncAt: null,
+    lastRemoteVersion: null,
+    lastError: null,
+    email: null,
+    nextSyncAt: null,
+    remoteBytes: null
+  })
+  ipcMain.handle(IPC.cloudStatus, () => cloud?.status() ?? noCloud())
+  ipcMain.handle(IPC.cloudConfigure, (_e, cfg: { clientId: string; clientSecret: string }) => cloud?.configure(cfg) ?? noCloud())
+  ipcMain.handle(IPC.cloudSignIn, () => cloud?.signIn() ?? noCloud())
+  ipcMain.handle(IPC.cloudSignOut, () => cloud?.signOut() ?? noCloud())
+  ipcMain.handle(IPC.cloudSyncNow, () => cloud?.syncNow() ?? noCloud())
 
   ipcMain.handle(IPC.listSyncProviders, () => providers.map((p) => p.info()))
   ipcMain.handle(IPC.runSync, async (_e, id: string) => {

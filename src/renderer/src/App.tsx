@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { formatClock } from '@shared/dates'
 import { ambient } from './audio/ambient'
+import { playChime } from './audio/chime'
+import { SyncBadge } from './components/SyncBadge'
 import { Icon, type IconName } from './components/Icon'
 import { Sidebar } from './components/Sidebar'
 import { TaskDetail } from './components/TaskDetail'
@@ -40,6 +42,16 @@ export function App() {
   // Main process can ask us to show a route (e.g. widget → "open in app").
   useEffect(() => window.api.onNavigate((r) => navigate(r)), [])
 
+  // In the browser there is no always-present widget window, so the app tab plays the chime.
+  const chime = useRef({ enabled: true, volume: 0.6 })
+  chime.current = { enabled: data?.settings.chimeEnabled ?? true, volume: data?.settings.chimeVolume ?? 0.6 }
+  useEffect(() => {
+    if (window.api.host !== 'extension') return
+    return window.api.onPhaseCompleted((e) => {
+      if (chime.current.enabled) playChime(e.phase === 'focus' ? 'toBreak' : 'toFocus', chime.current.volume)
+    })
+  }, [])
+
   // Optional: ambient sounds only while focusing.
   const onlyFocus = data?.settings.ambientOnlyDuringFocus ?? false
   useEffect(() => {
@@ -67,6 +79,7 @@ export function App() {
             </button>
           ))}
           <MiniTimer />
+          <SyncBadge />
         </nav>
         <main className="content">
           {route.view === 'list' || route.view === 'board' ? (

@@ -1,7 +1,7 @@
 {
   "name": "focusforge",
   "productName": "FocusForge",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Pomodoro timer, GTD task planner, Kanban board and progress timeline for the desktop — with an always-on-top Today widget.",
   "main": "./out/main/index.js",
   "author": "FocusForge contributors",
@@ -13,7 +13,7 @@
     "preview": "electron-vite preview",
     "start": "electron-vite preview",
     "demo": "electron-vite build && electron . --demo",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.extension.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --ext .ts,.tsx",
@@ -21,15 +21,18 @@
     "icons": "node scripts/generate-icons.mjs",
     "dist": "npm run build && electron-builder --win --publish never",
     "dist:nosign": "npm run build && electron-builder --win --publish never --config.win.signAndEditExecutable=false",
-    "dist:dir": "npm run build && electron-builder --dir --publish never"
+    "dist:dir": "npm run build && electron-builder --dir --publish never",
+    "build:extension": "vite build --config vite.extension.config.ts",
+    "zip:extension": "npm run build:extension && node scripts/zip-extension.mjs"
   },
   "dependencies": {
-    "recharts": "^2.13.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "recharts": "^2.13.3",
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@types/chrome": "^0.0.287",
     "@types/node": "^22.9.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

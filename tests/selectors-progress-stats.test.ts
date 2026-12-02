@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SCHEMA_VERSION } from '@shared/defaults'
 import { buildDemoData } from '@shared/demo'
 import { migrate } from '@shared/migrations'
 import { buildProgressRows, projectProgress, taskProgress, taskSpan } from '@shared/progress'
@@ -173,7 +174,7 @@ describe('exporters & migrations', () => {
 
   it('migrate() fills defaults for partial / legacy files', () => {
     const d = migrate({ tasks: [{ id: 'a', title: 'x' }], settings: { focusMinutes: 50, widget: { opacity: 0.8 } } })
-    expect(d.schemaVersion).toBe(1)
+    expect(d.schemaVersion).toBe(SCHEMA_VERSION)
     expect(d.tasks[0]).toMatchObject({ id: 'a', status: 'todo', tagIds: [] })
     expect(d.settings.focusMinutes).toBe(50)
     expect(d.settings.widget).toMatchObject({ opacity: 0.8, alwaysOnTop: true })

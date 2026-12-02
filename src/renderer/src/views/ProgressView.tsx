@@ -58,7 +58,7 @@ export function ProgressView() {
         <div className="view-title">
           <h1>Progress</h1>
           <span className="view-sub">
-            {groups.length} streams in parallel · average {pct(overall)} complete
+            {groups.length} {groups.length === 1 ? 'stream' : 'streams'} in parallel · average {pct(overall)} complete
           </span>
         </div>
         <div className="segmented" role="tablist" aria-label="Chart type">

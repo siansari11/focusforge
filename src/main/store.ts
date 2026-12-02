@@ -1,21 +1,20 @@
 /**
- * The single source of truth for persisted data, living in the main process.
+ * Desktop persistence for the shared {@link AppStore}.
  *
- *  ┌──────────┐ dispatch(action) ┌───────────┐ save (debounced) ┌────────────┐
- *  │ renderer │ ───────────────▶ │ DataStore │ ───────────────▶ │ Repository │
- *  └──────────┘ ◀─── 'changed' ─ └───────────┘                  └────────────┘
+ *  ┌──────────┐ dispatch(action) ┌──────────┐ save (debounced) ┌────────────┐
+ *  │ renderer │ ───────────────▶ │ AppStore │ ───────────────▶ │ Repository │
+ *  └──────────┘ ◀── broadcast ── └──────────┘                  └────────────┘
  *
  * Storage is behind the {@link Repository} interface, so swapping the JSON
- * file for SQLite, IndexedDB or a cloud backend touches only this file.
+ * file for SQLite or anything else touches only this file.
  */
-import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { reduce, type Action } from '@shared/actions'
 import { emptyData } from '@shared/defaults'
+import { AppStore } from '@shared/host/appStore'
 import { migrate } from '@shared/migrations'
-import type { AppData, ID } from '@shared/types'
+import type { AppData } from '@shared/types'
 
 export interface Repository {
   load(): AppData
@@ -40,40 +39,31 @@ export class JsonFileRepository implements Repository {
   }
 
   save(data: AppData): void {
-    fs.mkdirSync(path.dirname(this.file), { recursive: true })
-    const tmp = `${this.file}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify(data), 'utf8')
-    fs.renameSync(tmp, this.file)
+    writeFileAtomic(this.file, JSON.stringify(data))
   }
 }
 
-export interface DataStoreEvents {
-  changed: [data: AppData, action: Action]
+export function writeFileAtomic(file: string, content: string | Buffer): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.tmp`
+  fs.writeFileSync(tmp, content)
+  fs.renameSync(tmp, file)
 }
 
-export class DataStore extends EventEmitter<DataStoreEvents> {
-  private data: AppData
+/** AppStore + debounced saving to a {@link Repository}. */
+export class DataStore extends AppStore {
   private saveTimer: NodeJS.Timeout | null = null
 
   constructor(
     private readonly repo: Repository,
-    private readonly saveDelayMs = 300
+    saveDelayMs = 300
   ) {
-    super()
-    this.data = repo.load()
-  }
-
-  get(): AppData {
-    return this.data
-  }
-
-  dispatch(action: Action): ID | undefined {
-    const { data, createdId } = reduce(this.data, action, { now: new Date().toISOString(), newId: randomUUID })
-    if (data === this.data) return createdId
-    this.data = data
-    this.scheduleSave()
-    this.emit('changed', data, action)
-    return createdId
+    let scheduleSave = (): void => {}
+    super({ initial: repo.load(), newId: randomUUID, persist: () => scheduleSave() })
+    scheduleSave = () => {
+      if (this.saveTimer) clearTimeout(this.saveTimer)
+      this.saveTimer = setTimeout(() => this.flush(), saveDelayMs)
+    }
   }
 
   /** Write any pending changes immediately (call before quitting). */
@@ -82,18 +72,10 @@ export class DataStore extends EventEmitter<DataStoreEvents> {
       clearTimeout(this.saveTimer)
       this.saveTimer = null
     }
-    this.repo.save(this.data)
-  }
-
-  private scheduleSave(): void {
-    if (this.saveTimer) clearTimeout(this.saveTimer)
-    this.saveTimer = setTimeout(() => {
-      this.saveTimer = null
-      try {
-        this.repo.save(this.data)
-      } catch (err) {
-        console.error('[store] save failed', err)
-      }
-    }, this.saveDelayMs)
+    try {
+      this.repo.save(this.get())
+    } catch (err) {
+      console.error('[store] save failed', err)
+    }
   }
 }

@@ -19,6 +19,7 @@ import { IPC } from '@shared/ipc'
 import type { AppData, PhaseCompletedEvent, Settings } from '@shared/types'
 import { registerIpc } from './ipcHandlers'
 import { runSmokeTest } from './smoke'
+import { DesktopCloudSync } from './cloud/cloudSync'
 import { DataStore, JsonFileRepository } from './store'
 import { TimerService } from './timerService'
 import { AppTray } from './tray'
@@ -45,6 +46,8 @@ async function bootstrap(): Promise<void> {
     store.dispatch({ type: 'data/replace', data: buildDemoData(todayISO(), store.get().settings) })
   }
   const timer = new TimerService(store)
+  // Google account sync (disabled in demo/smoke runs so they never touch the cloud).
+  const cloud = DEMO || SMOKE ? null : new DesktopCloudSync(store, app.getPath('userData'), (status) => broadcast(IPC.cloudStatusChanged, status))
 
   let mainWin: BrowserWindow | null = null
   let widgetWin: BrowserWindow | null = null
@@ -63,6 +66,12 @@ async function bootstrap(): Promise<void> {
       }
     })
     mainWin.on('closed', () => (mainWin = null))
+    mainWin.on('focus', () => cloud?.onFocus())
+    // Windows log-off / shutdown: save locally and try to push the last edits.
+    mainWin.on('session-end', () => {
+      store.flush()
+      void cloud?.flush(4000)
+    })
     return mainWin
   }
 
@@ -105,7 +114,10 @@ async function bootstrap(): Promise<void> {
   /* ---------------- broadcast ---------------- */
 
   const all = (): BrowserWindow[] => [mainWin, widgetWin].filter((w): w is BrowserWindow => !!w && !w.isDestroyed())
-  store.on('changed', (data) => all().forEach((w) => w.webContents.send(IPC.dataChanged, data)))
+  function broadcast(channel: string, payload: unknown): void {
+    all().forEach((w) => w.webContents.send(channel, payload))
+  }
+  store.subscribe((data) => broadcast(IPC.dataChanged, data))
   timer.on('changed', (state) => {
     all().forEach((w) => w.webContents.send(IPC.timerChanged, state))
     tray.update(state)
@@ -115,7 +127,7 @@ async function bootstrap(): Promise<void> {
     notify(store.get(), e)
   })
 
-  registerIpc(store, timer, windows)
+  registerIpc(store, timer, windows, cloud)
 
   /* ---------------- tray & shortcuts ---------------- */
 
@@ -156,21 +168,33 @@ async function bootstrap(): Promise<void> {
   let prevSettings: Settings | null = null
   applySettings(settings(), null)
   prevSettings = settings()
-  store.on('changed', (data) => {
+  store.subscribe((data) => {
     if (data.settings !== prevSettings) {
       applySettings(data.settings, prevSettings)
       prevSettings = data.settings
     }
   })
 
+  // Starts the 5-minute sync windows and pushes edits left over from a crash.
+  cloud?.start()
+
   const startHidden = args.includes('--hidden')
   ensureMain(!startHidden && !SMOKE)
 
   app.on('second-instance', () => openMain())
   app.on('activate', () => openMain())
-  app.on('before-quit', () => {
+  let cloudFlushed = false
+  app.on('before-quit', (e) => {
     quitting = true
     store.flush()
+    // Make sure the last edits reach the cloud file before we exit (max 8 s).
+    if (cloud && !cloudFlushed && cloud.needsFlush()) {
+      e.preventDefault()
+      cloudFlushed = true
+      void cloud.flush(8000).finally(() => app.quit())
+      return
+    }
+    cloud?.stop()
     timer.dispose()
     tray.destroy()
   })

@@ -362,3 +362,18 @@ input[type='range'] { accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---------- cloud sync ---------- */
+.sync-badge { margin: 6px 0 8px 10px; display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: 12.5px; white-space: nowrap; }
+.mini-timer + .sync-badge, .topnav .tab + .sync-badge { margin-left: auto; }
+.mini-timer + .sync-badge { margin-left: 10px; }
+.sync-badge.pending { color: var(--text); }
+.sync-badge.error { color: var(--danger); }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.cloud-setup { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.cloud-setup .field input { width: 340px; }
+.cloud-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 4px 0 10px; font-size: 13.5px; }
+.cloud-facts dt { color: var(--text-2); }
+.cloud-facts dd { margin: 0; }
+.cloud-error { color: var(--danger); font-size: 13px; margin: 8px 0 0; }

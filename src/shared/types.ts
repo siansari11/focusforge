@@ -74,12 +74,24 @@ export interface Project {
   archived: boolean
   order: number
   createdAt: ISODateTime
+  /** Last edit – used to merge changes from other devices (newest wins). */
+  updatedAt: ISODateTime
 }
 
 export interface Tag {
   id: ID
   name: string
   colorIndex: number
+  updatedAt: ISODateTime
+}
+
+/**
+ * Record of a deleted task/project/tag. Sync needs these so a deletion on one
+ * device isn't undone by the copy still present on another. Pruned after a while.
+ */
+export interface Tombstone {
+  id: ID
+  deletedAt: ISODateTime
 }
 
 export type TimerPhase = 'focus' | 'shortBreak' | 'longBreak'
@@ -146,7 +158,16 @@ export interface AppData {
   tags: Tag[]
   sessions: FocusSession[]
   settings: Settings
+  /** When synced settings last changed (device-local ones excluded). */
+  settingsUpdatedAt: ISODateTime
+  tombstones: Tombstone[]
 }
+
+/**
+ * Settings that describe *this computer* (window position, shortcuts …) and
+ * therefore never travel through sync.
+ */
+export const DEVICE_LOCAL_SETTINGS = ['widget', 'shortcuts', 'launchAtLogin', 'closeToTray'] as const satisfies ReadonlyArray<keyof Settings>
 
 /* ------------------------------------------------------------------------- */
 /* Timer                                                                      */
