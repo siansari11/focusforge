@@ -138,7 +138,7 @@ export interface FocusForgeApi {
   setup?: DesktopSetupApi
 
   /** Which shell is hosting the UI – features like the floating widget window are desktop-only. */
-  host: 'desktop' | 'extension'
+  host: 'desktop' | 'extension' | 'web'
   /** `process.platform` of the host, e.g. 'win32' (or 'web'). */
   platform: string
 }

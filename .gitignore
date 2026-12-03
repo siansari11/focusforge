@@ -8,3 +8,4 @@ dist-extension/
 focusforge-extension.zip
 extension.config.json
 *.tsbuildinfo
+dist-web/

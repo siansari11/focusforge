@@ -68,7 +68,8 @@ export function CloudSyncSection() {
             </button>
           ) : (
             <p className="hint">
-              <strong>Not connected yet.</strong> Open the FocusForge desktop app → Settings → Chrome extension, then click ↻ on this extension in chrome://extensions.
+              <strong>Not connected yet.</strong>{' '}
+              {cloud.setupHint ?? 'Open the FocusForge desktop app → Settings → Chrome extension, then click ↻ on this extension in chrome://extensions.'}
             </p>
           ))
         )}

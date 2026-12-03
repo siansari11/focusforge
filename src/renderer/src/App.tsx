@@ -48,7 +48,7 @@ export function App() {
   const chime = useRef({ enabled: true, volume: 0.6 })
   chime.current = { enabled: data?.settings.chimeEnabled ?? true, volume: data?.settings.chimeVolume ?? 0.6 }
   useEffect(() => {
-    if (window.api.host !== 'extension') return
+    if (window.api.host === 'desktop') return
     return window.api.onPhaseCompleted((e) => {
       if (chime.current.enabled) playChime(e.phase === 'focus' ? 'toBreak' : 'toFocus', chime.current.volume)
     })

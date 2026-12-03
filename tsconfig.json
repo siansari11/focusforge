@@ -9,6 +9,9 @@
     },
     {
       "path": "./tsconfig.extension.json"
+    },
+    {
+      "path": "./tsconfig.webapp.json"
     }
   ]
 }
