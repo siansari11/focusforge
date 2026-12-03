@@ -1,7 +1,7 @@
 // FocusForge web app – offline cache.
 // Pages: network first (so updates arrive), cached copy when offline.
 // Built assets have hashed names, so they are cached forever once fetched.
-const CACHE = 'focusforge-v1'
+const CACHE = 'focusforge-v2'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icons/icon-192.png'])))
@@ -25,7 +25,8 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      // Skip the browser's HTTP cache so a new version shows on the next open.
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone()
           void caches.open(CACHE).then((c) => c.put('./index.html', copy))
