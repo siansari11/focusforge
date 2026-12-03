@@ -453,3 +453,17 @@ a.btn.primary { color: var(--accent-ink); }
   .kanban { grid-template-columns: repeat(4, minmax(240px, 82vw)); padding: 0 12px 16px; }
   .field-grid { grid-template-columns: 1fr; }
 }
+
+/* Web app first start */
+.web-privacy { margin: 14px 0 6px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 13.5px; line-height: 1.45; }
+.web-choice-title { font-size: 15px; margin: 16px 0 8px; }
+.web-choices { display: grid; gap: 10px; }
+.web-choice { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
+.web-choice:hover:not(:disabled) { border-color: var(--accent); }
+.web-choice:disabled { opacity: 0.55; }
+.web-choice-icon { font-size: 22px; line-height: 1; }
+.web-choice strong { display: block; margin-bottom: 2px; }
+.web-choice small { color: var(--text-2); font-size: 12.5px; }
+.web-error { color: var(--danger, #c0392b); font-size: 13px; }
+.muted { color: var(--text-2); }
+.small { font-size: 12.5px; }

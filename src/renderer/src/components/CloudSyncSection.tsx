@@ -48,6 +48,12 @@ export function CloudSyncSection() {
           Keeps every task, project, timeline and session in one small file in your Google account (a hidden FocusForge folder in Google Drive that only this app can
           see). Changes upload in the next 5-minute window – only when something changed – and when you close the app or sign out.
         </p>
+        {window.api.host === 'web' && (
+          <p className="hint">
+            <strong>Data is kept:</strong> {cloud?.signedIn ? '💾 on this device + ☁ in your Google account' : '💾 only on this device'}. FocusForge has no server;
+            nobody else – including whoever shared this link – can see your data.
+          </p>
+        )}
 
         {desktop ? (
           <>

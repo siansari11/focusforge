@@ -13,6 +13,7 @@ import { AchievementsView } from './views/AchievementsView'
 import { ProgressView } from './views/ProgressView'
 import { ReportView } from './views/ReportView'
 import { SettingsView } from './views/SettingsView'
+import { WebWelcome } from './views/WebWelcome'
 import { SetupWizard } from './views/SetupWizard'
 import { SoundsView } from './views/SoundsView'
 import { TasksView } from './views/TasksView'
@@ -105,6 +106,7 @@ export function App() {
         </main>
       </div>
       <TaskDetail />
+      {window.api.host === 'web' && !data.settings.setupCompletedAt && route.view !== 'setup' && <WebWelcome />}
       {showWizard && <SetupWizard key={route.view === 'setup' ? (route.step ?? '') : 'first-run'} initialStep={route.view === 'setup' ? route.step : null} />}
     </div>
   )
