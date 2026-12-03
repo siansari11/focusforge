@@ -2,7 +2,7 @@
 
 **Pomodoro timer · GTD task planner · Kanban board · parallel progress timeline · always-on-top Today widget**
 
-FocusForge is a free, open-source, offline-first app for planning work and doing it in focused intervals. It runs on the **desktop (Windows, macOS, Linux)** and as a **Chrome extension**, and the two stay in sync through your Google account. It covers everything a typical Pomodoro + task-planner app does, plus these extras:
+FocusForge is a free, open-source, offline-first app for planning work and doing it in focused intervals. It runs on the **desktop (Windows, macOS, Linux)**, as a **Chrome extension** and as an **installable web app for any browser, phone or PC**, and they all stay in sync through your Google account. It covers everything a typical Pomodoro + task-planner app does, plus these extras:
 
 - **Parallel progress chart.** Every project, and every task inside it, is drawn as a bar on a shared timeline. The filled part of each bar shows how far along it is, so you can see at a glance which streams of work are ahead, behind or overdue.
 - **Today widget.** A slim bar pinned to the top of your screen. It shows the running timer, and its dropdown lists today's tasks with a ▶ Pomodoro button next to each one. You don't need to open the full app.
@@ -45,6 +45,10 @@ FocusForge is a free, open-source, offline-first app for planning work and doing
 | **Integrations** | A pluggable sync provider interface. Calendar export works today. Google Tasks and Microsoft To Do are scaffolded (see [docs/SYNC.md](docs/SYNC.md)). |
 
 For a feature-by-feature comparison with the app this project was modelled on, see [docs/FEATURES.md](docs/FEATURES.md).
+
+## Use it in any browser (phone or PC)
+
+FocusForge also runs as an installable **web app**, published automatically to GitHub Pages. Open it in any browser and choose *Install* / *Add to Home screen*. It works offline and syncs with the same Google account. See [docs/WEB_APP.md](docs/WEB_APP.md).
 
 ## Install (Windows)
 

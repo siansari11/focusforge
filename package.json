@@ -13,7 +13,7 @@
     "preview": "electron-vite preview",
     "start": "electron-vite preview",
     "demo": "electron-vite build && electron . --demo",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.extension.json",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.extension.json && tsc --noEmit -p tsconfig.webapp.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --ext .ts,.tsx",
@@ -22,6 +22,9 @@
     "dist": "npm run build && npm run build:extension && electron-builder --win --publish never",
     "dist:nosign": "npm run build && npm run build:extension && electron-builder --win --publish never --config.win.signAndEditExecutable=false",
     "dist:dir": "npm run build && npm run build:extension && electron-builder --dir --publish never",
+    "dev:web": "vite --config vite.web.config.ts",
+    "build:web": "vite build --config vite.web.config.ts",
+    "preview:web": "vite preview --config vite.web.config.ts",
     "build:extension": "vite build --config vite.extension.config.ts",
     "zip:extension": "npm run build:extension && node scripts/zip-extension.mjs"
   },
