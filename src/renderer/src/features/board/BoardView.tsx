@@ -23,19 +23,20 @@ import { useLocalPref } from './prefs'
 import { tr } from '../i18n'
 import { TIPS } from '../help/tips'
 
-/** Always-visible columns; Waiting/Blocked/In Review appear when used (or when "All statuses" is on). */
-const CORE: readonly TaskStatus[] = ['todo', 'next', 'doing', 'done']
 
 export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
   const data = useData()
   const [groupBy, setGroupBy] = useLocalPref<BoardGroupBy>('board.groupBy', 'none')
   const [layout, setLayout] = useLocalPref<BoardLayout>('board.layout', 'swimlanes')
   const [subCards, setSubCards] = useLocalPref<boolean>('board.subtaskCards', true)
-  const [allStatuses, setAllStatuses] = useLocalPref<boolean>('board.allStatuses', false)
+  const [hideEmpty, setHideEmpty] = useLocalPref<boolean>('board.hideEmpty', false)
 
   const cards = expand(data, tasks, groupBy, subCards)
-  const statuses = allStatuses ? BOARD_STATUSES : BOARD_STATUSES.filter((s) => CORE.includes(s) || cards.some((t) => t.status === s))
-  const groups = groupTasks(data, cards, groupBy)
+  // "Hide empty columns": only statuses (and topic/project columns) that have at least one card.
+  const used = BOARD_STATUSES.filter((s) => cards.some((t) => t.status === s))
+  const statuses = hideEmpty && used.length > 0 ? used : BOARD_STATUSES
+  const allGroups = groupTasks(data, cards, groupBy)
+  const groups = hideEmpty && layout === 'columns' ? allGroups.filter((g) => g.tasks.length > 0) : allGroups
 
   return (
     <div className="board-view">
@@ -62,7 +63,7 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
           <input type="checkbox" checked={subCards} onChange={(e) => setSubCards(e.target.checked)} />{' '}{tr("Sub-tasks as cards")}
         </label>
         <label className="inline-check">
-          <input type="checkbox" checked={allStatuses} onChange={(e) => setAllStatuses(e.target.checked)} />{' '}{tr("All statuses")}
+          <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />{' '}{tr('Hide empty columns')}
         </label>
       </div>
 

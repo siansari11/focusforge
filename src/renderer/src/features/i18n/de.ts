@@ -404,4 +404,7 @@ export const de: Record<string, string> = {
   "You can switch at any time in Settings → Online account sync.": "Sie können das jederzeit ändern unter Einstellungen → Synchronisierung mit Online-Konto.",
   "Privacy policy": "Datenschutzerklärung",
   "Google Drive or OneDrive. Nobody else – including whoever shared this link – can see them.": "Google Drive oder OneDrive. Niemand sonst – auch nicht, wer Ihnen diesen Link geschickt hat – kann sie sehen.",
+  'Hide empty columns': 'Leere Spalten ausblenden',
+  'Google sign-in expired – press “Sync now” to continue syncing.': 'Die Google-Anmeldung ist abgelaufen – drücken Sie „Jetzt synchronisieren“, um weiter zu synchronisieren.',
+  'Microsoft sign-in expired – press “Sync now” to continue syncing.': 'Die Microsoft-Anmeldung ist abgelaufen – drücken Sie „Jetzt synchronisieren“, um weiter zu synchronisieren.',
 }

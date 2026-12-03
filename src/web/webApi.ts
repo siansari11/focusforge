@@ -17,6 +17,7 @@ import { toCSV, toICS, toJSON } from '@shared/exporters'
 import { AppStore } from '@shared/host/appStore'
 import type { CloudProviderId, CloudStatus, ExportFormat, FocusForgeApi, SyncProviderInfo } from '@shared/ipc'
 import { fetchMicrosoftEmail, OneDriveAppFolderStore } from '@shared/sync/onedrive'
+import { isInteractive, withClick } from './interaction'
 import { microsoftConfigured, microsoftSignIn, microsoftSignOut, microsoftToken } from './microsoftAuth'
 import { migrate } from '@shared/migrations'
 import { DriveAppDataStore, fetchGoogleEmail, GOOGLE_SCOPES, type RemoteStore, type TokenProvider } from '@shared/sync/drive'
@@ -123,11 +124,18 @@ async function requestToken(prompt: '' | 'consent' | 'select_account'): Promise<
   })
 }
 
+/**
+ * Google only renews browser tokens through a sign-in window. Opening that
+ * window without a click caused a focus → sync → window loop (flicker), so it
+ * is only allowed during a user action (sign-in, "Sync now").
+ */
+export const NEEDS_CLICK = 'Google sign-in expired – press “Sync now” to continue syncing.'
+
 const tokenProvider: TokenProvider = async ({ refresh }) => {
   const cached = load<StoredToken>(K.token)
   if (!refresh && cached && cached.expiresAt > Date.now()) return cached.token
+  if (!isInteractive()) throw new Error(NEEDS_CLICK)
   save(K.token, null)
-  // Silent attempt – works when the browser allows it; otherwise the error asks for a click.
   return requestToken('')
 }
 
@@ -260,12 +268,14 @@ export function createWebApi(): FocusForgeApi {
   }, SYNC_INTERVAL_MS)
 
   // Push pending edits when the tab is hidden or closed; pull when it comes back.
+  // Throttled by the last *attempt*, not the last success, so a failing sync can't retry in a loop.
+  let lastPullAttempt = 0
   document.addEventListener('visibilitychange', () => {
     if (!signedIn) return
     if (document.visibilityState === 'hidden') void engine.syncIfDirty()
-    else {
-      const st = engine.status()
-      if (!st.lastSyncAt || Date.now() - Date.parse(st.lastSyncAt) > PULL_THROTTLE_MS) void engine.recover()
+    else if (Date.now() - lastPullAttempt > PULL_THROTTLE_MS) {
+      lastPullAttempt = Date.now()
+      void engine.recover()
     }
   })
 
@@ -278,7 +288,10 @@ export function createWebApi(): FocusForgeApi {
   void engine.whenReady().then(() => {
     timer.tick()
     const st = engine.status()
-    if (signedIn && (st.dirty || !st.lastSyncAt || Date.now() - Date.parse(st.lastSyncAt) > PULL_THROTTLE_MS)) void engine.recover()
+    if (signedIn && (st.dirty || !st.lastSyncAt || Date.now() - Date.parse(st.lastSyncAt) > PULL_THROTTLE_MS)) {
+      lastPullAttempt = Date.now()
+      void engine.recover()
+    }
   })
 
   const exportData = async (format: ExportFormat): Promise<string | null> => {
@@ -328,7 +341,7 @@ export function createWebApi(): FocusForgeApi {
         await engine.whenReady()
         return cloudStatus()
       },
-      signIn: async (which = 'google') => {
+      signIn: async (which = 'google') => withClick(async () => {
         if (!providers.find((p) => p.id === which)?.configured) throw new Error(setupHint ?? 'Not configured')
         if (provider && provider !== which) await api.cloud.signOut()
         if (which === 'microsoft') {
@@ -342,7 +355,7 @@ export function createWebApi(): FocusForgeApi {
         }
         await engine.syncNow()
         return cloudStatus()
-      },
+      }),
       signOut: async () => {
         await engine.flush()
         const was = provider
@@ -354,13 +367,14 @@ export function createWebApi(): FocusForgeApi {
         await engine.resetRemote()
         return cloudStatus()
       },
-      syncNow: async () => {
-        // A click is a user gesture, so a fresh token can be fetched here if the old one expired.
-        const t = load<StoredToken>(K.token)
-        if (provider === 'google' && (!t || t.expiresAt <= Date.now())) await requestToken('')
-        await engine.syncNow()
-        return cloudStatus()
-      },
+      syncNow: async () =>
+        withClick(async () => {
+          // A click is a user gesture, so a fresh token can be fetched here if the old one expired.
+          const t = load<StoredToken>(K.token)
+          if (provider === 'google' && (!t || t.expiresAt <= Date.now())) await requestToken('')
+          await engine.syncNow()
+          return cloudStatus()
+        }),
       onStatus: (cb) => on(listeners.cloud, cb)
     },
 

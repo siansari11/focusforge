@@ -116,7 +116,7 @@ export function CloudSyncSection() {
           </>
         )}
 
-        {!desktop && <Problem message={error ?? cloud.lastError} project={project} />}
+        {!desktop && <Problem message={(error ?? cloud.lastError) ? tr(error ?? cloud.lastError ?? '') : null} project={project} />}
         {desktop && error && <Problem message={error} project={project} />}
       </section>
 

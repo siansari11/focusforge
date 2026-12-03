@@ -4,7 +4,7 @@ import { OneDriveAppFolderStore } from '@shared/sync/onedrive'
 function fakeGraph() {
   let file: { id: string; cTag: string; size: number; body: string } | null = null
   const calls: string[] = []
-  const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input)
     calls.push(`${init?.method ?? 'GET'} ${url}`)
     if (url.startsWith('https://download/')) return new Response(file?.body ?? '', { status: 200 })

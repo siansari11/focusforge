@@ -11,6 +11,7 @@
 import type { AccountInfo, PublicClientApplication } from '@azure/msal-browser'
 import type { TokenProvider } from '@shared/sync/drive'
 import { MICROSOFT_SCOPES } from '@shared/sync/onedrive'
+import { isInteractive } from './interaction'
 
 declare const __FF_MICROSOFT_CLIENT_ID__: string
 export const MICROSOFT_CLIENT_ID = (typeof __FF_MICROSOFT_CLIENT_ID__ === 'string' ? __FF_MICROSOFT_CLIENT_ID__ : '').trim()
@@ -60,7 +61,8 @@ export const microsoftToken: TokenProvider = async ({ refresh }) => {
     const r = await pca.acquireTokenSilent({ scopes: MICROSOFT_SCOPES, account: acc, forceRefresh: refresh })
     return r.accessToken
   } catch {
-    // Consent or session expired – needs a click (e.g. "Sync now").
+    // Consent or session expired – needs a click (e.g. "Sync now"); never open a window on our own.
+    if (!isInteractive()) throw new Error('Microsoft sign-in expired – press “Sync now” to continue syncing.')
     const r = await pca.acquireTokenPopup({ scopes: MICROSOFT_SCOPES, account: acc })
     return r.accessToken
   }
