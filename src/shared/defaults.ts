@@ -30,7 +30,9 @@ export const DEFAULT_SETTINGS: Settings = {
     toggleTimer: 'CommandOrControl+Alt+P'
   },
   weekStartsOn: 1,
-  setupCompletedAt: null
+  setupCompletedAt: null,
+  language: 'en',
+  tourCompletedAt: null
 }
 
 /** "Never changed" – loses against any real edit when merging. */

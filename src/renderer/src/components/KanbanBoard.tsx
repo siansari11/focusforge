@@ -9,6 +9,7 @@ import { seriesColor } from '../lib/palette'
 import { dispatch, timerCommand, useApp, useData } from '../state/store'
 import { Icon } from './Icon'
 import { QuickAdd } from './QuickAdd'
+import { tr } from '../features/i18n'
 
 /** Kanban board: one column per status (To Do → … → Done), with drag & drop. */
 /**
@@ -62,7 +63,7 @@ export function KanbanBoard({
         <section
           key={col.status}
           className={`kanban-col${over?.status === col.status ? ' drag-over' : ''}`}
-          aria-label={STATUS_LABELS[col.status]}
+          aria-label={tr(STATUS_LABELS[col.status])}
           onDragOver={(e) => {
             e.preventDefault()
             if (over?.status !== col.status || over.beforeId !== null) setOver({ status: col.status, beforeId: null })
@@ -73,7 +74,7 @@ export function KanbanBoard({
           }}
         >
           <header className="kanban-head">
-            <span>{STATUS_LABELS[col.status]}</span>
+            <span>{tr(STATUS_LABELS[col.status])}</span>
             <span className="nav-count">{col.tasks.length}</span>
           </header>
           <div className="kanban-cards">
@@ -96,7 +97,7 @@ export function KanbanBoard({
               </div>
             ))}
           </div>
-          <QuickAdd list={list} today={today} status={col.status} placeholder="Add new task" compact extra={extra} />
+          <QuickAdd list={list} today={today} status={col.status} placeholder={tr("Add new task")} compact extra={extra} />
         </section>
       ))}
     </div>
@@ -127,7 +128,7 @@ export function KanbanCard({ task, today, dragging, onDragStart, onDragEnd }: { 
         {task.status !== 'done' && (
           <button
             className={`play-btn${running ? ' running' : ''}`}
-            aria-label={running ? 'Pause timer' : `Start Pomodoro: ${task.title}`}
+            aria-label={running ? tr("Pause timer") : `Start Pomodoro: ${task.title}`}
             onClick={(e) => {
               e.stopPropagation()
               void timerCommand({ type: 'toggle', taskId: task.id })
@@ -157,7 +158,7 @@ export function KanbanCard({ task, today, dragging, onDragStart, onDragEnd }: { 
         </span>
         <StatusPill status={task.status} />
         {task.remindAt && !task.remindedAt && (
-          <span className="meta-muted" title="Reminder set">
+          <span className="meta-muted" title={tr("Reminder set")}>
             <Icon name="bell" size={12} />
           </span>
         )}

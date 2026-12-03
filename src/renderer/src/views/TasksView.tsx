@@ -11,6 +11,8 @@ import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { listPath, navigate } from '../lib/router'
 import { dispatch, useData } from '../state/store'
+import { tr } from '../features/i18n'
+import { TIPS } from '../features/help/tips' // feature: help
 
 const TITLES: Record<string, string> = {
   inbox: 'Inbox',
@@ -30,7 +32,7 @@ export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board
   const goal = data.settings.dailyGoalPomodoros
   const project = list.kind === 'project' ? data.projects.find((p) => p.id === list.projectId) : undefined
 
-  let title = TITLES[list.kind] ?? ''
+  let title = tr(TITLES[list.kind] ?? '')
   if (list.kind === 'project') title = project?.name ?? 'Project'
   if (list.kind === 'tag') title = `#${data.tags.find((t) => t.id === list.tagId)?.name ?? 'tag'}`
   if (list.kind === 'context') title = list.context
@@ -47,20 +49,20 @@ export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board
           <h1>{title}</h1>
           {list.kind === 'today' && <span className="view-sub">{formatDay(today, { weekday: 'long', month: 'long', day: 'numeric' })}</span>}
         </div>
-        <div className="goal" title="Focus intervals completed today vs. your daily goal">
+        <div className="goal" title={tr("Focus intervals completed today vs. your daily goal")}>
           <span>
-            Completed <strong>{done}</strong> / {goal} intervals
+            {tr("Completed")}{' '}<strong>{done}</strong> / {goal}{' '}{tr("intervals")}
           </span>
           <div className="bar small">
             <div className="bar-fill" style={{ width: `${Math.min(100, (done / Math.max(1, goal)) * 100)}%` }} />
           </div>
         </div>
-        <div className="segmented" role="tablist" aria-label="View mode">
+        <div className="segmented" role="tablist" aria-label={tr("View mode")} data-tour="view-mode" data-tip={tr(TIPS.viewMode)}>
           <button role="tab" aria-selected={mode === 'list'} className={mode === 'list' ? 'on' : ''} onClick={() => navigate(listPath(list, 'list'))}>
-            <Icon name="list" size={15} /> List
+            <Icon name="list" size={15} />{' '}{tr("List")}
           </button>
           <button role="tab" aria-selected={mode === 'board'} className={mode === 'board' ? 'on' : ''} onClick={() => navigate(listPath(list, 'board'))}>
-            <Icon name="board" size={15} /> Kanban
+            <Icon name="board" size={15} />{' '}{tr("Kanban")}
           </button>
         </div>
       </header>
@@ -88,7 +90,7 @@ function TaskListBody({ list, today }: { list: ListKey; today: string }) {
     return (
       <div className="empty">
         <Icon name={list.kind === 'logbook' ? 'logbook' : 'check'} size={28} />
-        <p>{list.kind === 'search' ? 'No matching tasks.' : list.kind === 'logbook' ? 'Completed tasks will appear here.' : 'Nothing here yet — add a task above.'}</p>
+        <p>{list.kind === 'search' ? tr("No matching tasks.") : list.kind === 'logbook' ? tr("Completed tasks will appear here.") : list.kind === 'reminders' ? tr("No reminders yet. Open any task and pick a time under “Reminder”.") : tr("Nothing here yet — add a task above.")}</p>
       </div>
     )
   }
@@ -120,7 +122,7 @@ function TaskListBody({ list, today }: { list: ListKey; today: string }) {
         </section>
         {closed.length > 0 && (
           <section className="task-group">
-            <h2 className="group-head">Completed</h2>
+            <h2 className="group-head">{tr("Completed")}</h2>
             {closed.map((t) => (
               <TaskRow key={t.id} task={t} showProject={false} />
             ))}
@@ -160,14 +162,14 @@ function ProjectHeader({ projectId }: { projectId: string }) {
           <div className="bar-fill" style={{ width: `${pct}%`, background: seriesColor(project.colorIndex) }} />
         </div>
         <span>
-          {pct}% · {tasks.filter((t) => t.status === 'done').length}/{tasks.length} tasks
+          {pct}% · {tasks.filter((t) => t.status === 'done').length}/{tasks.length}{' '}{tr("tasks")}
         </span>
       </div>
       <label>
-        Start <input type="date" value={project.startDate ?? ''} onChange={(e) => update({ startDate: e.target.value || null })} />
+        {tr("Start")}{' '}<input type="date" value={project.startDate ?? ''} onChange={(e) => update({ startDate: e.target.value || null })} />
       </label>
       <label>
-        Due <input type="date" value={project.dueDate ?? ''} onChange={(e) => update({ dueDate: e.target.value || null })} />
+        {tr("Due")}{' '}<input type="date" value={project.dueDate ?? ''} onChange={(e) => update({ dueDate: e.target.value || null })} />
       </label>
       {renaming ? (
         <input
@@ -181,30 +183,30 @@ function ProjectHeader({ projectId }: { projectId: string }) {
         />
       ) : (
         <button className="btn small" onClick={() => setRenaming(true)}>
-          Rename
+          {tr("Rename")}
         </button>
       )}
-      <button className="btn small" onClick={() => update({ colorIndex: (project.colorIndex + 1) % 8 })} title="Cycle colour">
-        <span className="project-dot" style={{ background: seriesColor(project.colorIndex) }} /> Colour
+      <button className="btn small" onClick={() => update({ colorIndex: (project.colorIndex + 1) % 8 })} title={tr("Cycle colour")}>
+        <span className="project-dot" style={{ background: seriesColor(project.colorIndex) }} />{' '}{tr("Colour")}
       </button>
-      <button className="btn small" onClick={() => update({ archived: true })} title="Hide from sidebar and charts">
-        Archive
+      <button className="btn small" onClick={() => update({ archived: true })} title={tr("Hide from sidebar and charts")}>
+        {tr("Archive")}
       </button>
       {confirmDelete ? (
-        <span className="confirm-inline" role="group" aria-label="Confirm delete">
+        <span className="confirm-inline" role="group" aria-label={tr("Confirm delete")}>
           <button className="btn small danger" onClick={() => remove(true)}>
-            Delete, keep {tasks.length} task(s) in Inbox
+            {tr("Delete, keep")}{' '}{tasks.length}{' '}{tr("task(s) in Inbox")}
           </button>
           <button className="btn small danger" onClick={() => remove(false)}>
-            Delete with tasks
+            {tr("Delete with tasks")}
           </button>
           <button className="btn small" onClick={() => setConfirmDelete(false)}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </span>
       ) : (
         <button className="btn small danger" onClick={() => setConfirmDelete(true)}>
-          Delete
+          {tr("Delete")}
         </button>
       )}
     </div>

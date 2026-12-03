@@ -5,6 +5,8 @@ import type { ListKey } from '@shared/selectors'
 import type { TaskStatus } from '@shared/types'
 import { dispatch } from '../state/store'
 import { Icon } from './Icon'
+import { tr } from '../features/i18n'
+import { TIPS } from '../features/help/tips' // feature: help
 
 /**
  * New tasks inherit the context of the list they're created in: added on
@@ -79,12 +81,12 @@ export function QuickAdd({
     setText('')
   }
   return (
-    <div className={compact ? 'quick-add compact' : 'quick-add'}>
+    <div className={compact ? 'quick-add compact' : 'quick-add'} data-tour={compact ? undefined : 'quick-add'} data-tip={compact ? undefined : tr(TIPS.quickAdd)}>
       <Icon name="plus" size={16} />
       <input
         value={text}
-        placeholder={placeholder}
-        aria-label="New task"
+        placeholder={tr(placeholder)}
+        aria-label={tr("New task")}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') void submit()

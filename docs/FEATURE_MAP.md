@@ -21,6 +21,8 @@ To **remove** a feature, delete its files and those marked lines. To **change** 
 | **Topics & independent sub-tasks** | `src/shared/features/topics.ts` | `features/topics/` (`TopicToggle`, `TopicNav`, `TopicsView` = Topics tab) | `TaskDetail.tsx` (sub-tasks open in their own panel at any level), `selectors.ts` (`topic` list), `router.ts`, `App.tsx`, Sidebar |
 | **Board views**: group by topic/project, lanes or columns, sub-tasks as cards | `groupTasks`, `withSubtasks` in `topics.ts` | `features/board/BoardView.tsx`, `prefs.ts` | `TasksView.tsx` (renders `BoardView`), `KanbanBoard.tsx` (`statuses`, `extra`, `accept` props) |
 | **Weekly summary** | `src/shared/features/weeklySummary.ts` | `features/summary/WeeklySummaryView.tsx` (Week tab) | `App.tsx`, `router.ts`; reuses chart helpers exported from `views/ReportView.tsx` |
+| **Language** (English / German) | `src/renderer/src/features/i18n/` – `tr('English text')`, German in `de.ts` | Settings → Language, welcome screen switch | Every screen calls `tr()`; `App.tsx` re-mounts on change; `setDateLocale` in `src/shared/dates.ts`; reminder notifications in `reminders.ts` |
+| **Help**: hover tips, guided tour, How-to tab | `src/renderer/src/features/help/` (`tips.ts`, `tour.ts`, `guides.en.ts` / `guides.de.ts`, German UI text in `help.de.ts`) | `Tips.tsx`, `Spotlight.tsx`, `HowToView.tsx` | `App.tsx` (tab, layers, auto-tour); `data-tour="…"` markers on key controls |
 | **Web app** (PWA) | `src/web/webApi.ts` | `views/WebWelcome.tsx` | see `docs/WEB_APP.md` |
 
 ## Data fields added to `Task`
@@ -43,3 +45,9 @@ Defaults are set in `makeTask` (`src/shared/defaults.ts`), so older data files a
 | Any device, app closed | **Add to Google Calendar** or **.ics** button in the reminder section. Your calendar app then alerts you. No extra Google permission is needed. |
 
 A reminder fires once. It is stamped `remindedAt`, so other devices don't repeat it after sync. Changing the time arms it again.
+
+## Adding or changing text
+
+- **New English text** in a screen: write it as `tr('Your text')`. Add the German line to `src/renderer/src/features/i18n/de.ts`. Until you do, German users see the English text, so nothing breaks.
+- **New How-to guide**: add an entry with the same `id` to both `guides.en.ts` and `guides.de.ts`. "Show me" can point at any element that has a `data-tour="name"` marker.
+- **New hover tip**: add `data-tip={tr('…')}` to the element. Plain `title` attributes are shown as tips too.

@@ -10,11 +10,11 @@
 import { useSyncExternalStore } from 'react'
 import type { ListKey } from '@shared/selectors'
 
-export type PageView = 'timer' | 'progress' | 'report' | 'sounds' | 'achievements' | 'settings' | 'summary' | 'topics'
+export type PageView = 'timer' | 'progress' | 'report' | 'sounds' | 'achievements' | 'settings' | 'summary' | 'topics' | 'help'
 export type Route = { view: 'list' | 'board'; list: ListKey } | { view: PageView } | { view: 'setup'; step: string | null }
 
 const DEFAULT = '/list/today'
-const PAGES: PageView[] = ['timer', 'progress', 'report', 'sounds', 'achievements', 'settings', 'summary', 'topics']
+const PAGES: PageView[] = ['timer', 'progress', 'report', 'sounds', 'achievements', 'settings', 'summary', 'topics', 'help']
 const SIMPLE_LISTS = ['inbox', 'today', 'upcoming', 'all', 'someday', 'logbook', 'reminders', 'waiting'] as const
 
 export function parseRoute(hash: string): Route {

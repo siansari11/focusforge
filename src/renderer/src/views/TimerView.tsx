@@ -4,6 +4,8 @@ import { Icon } from '../components/Icon'
 import { TimerRing } from '../components/TimerRing'
 import { useRemaining, useToday } from '../lib/hooks'
 import { timerCommand, useApp, useData } from '../state/store'
+import { tr } from '../features/i18n'
+import { TIPS } from '../features/help/tips' // feature: help
 
 export const PHASE_LABEL = { focus: 'Focus', shortBreak: 'Short break', longBreak: 'Long break' } as const
 
@@ -23,7 +25,7 @@ export function TimerView() {
 
   return (
     <div className="timer-view">
-      <div className="phase-tabs" role="tablist" aria-label="Interval type">
+      <div className="phase-tabs" role="tablist" aria-label={tr("Interval type")}>
         {(['focus', 'shortBreak', 'longBreak'] as const).map((p) => (
           <button
             key={p}
@@ -32,7 +34,7 @@ export function TimerView() {
             className={timer.phase === p ? 'on' : ''}
             onClick={() => void timerCommand({ type: 'start', phase: p })}
           >
-            {PHASE_LABEL[p]}
+            {tr(PHASE_LABEL[p])}
           </button>
         ))}
       </div>
@@ -41,19 +43,19 @@ export function TimerView() {
         <div className="ring-time" aria-live="polite">
           {formatClock(remaining)}
         </div>
-        <div className="ring-phase">{timer.status === 'paused' ? 'Paused' : PHASE_LABEL[timer.phase]}</div>
+        <div className="ring-phase">{timer.status === 'paused' ? tr("Paused") : tr(PHASE_LABEL[timer.phase])}</div>
       </TimerRing>
 
       <div className="doing">
         {timer.phase === 'focus' ? (
           <>
-            <span>You are doing</span>
+            <span>{tr("You are doing")}</span>
             <select
               value={timer.taskId ?? ''}
-              aria-label="Task for this interval"
+              aria-label={tr("Task for this interval")}
               onChange={(e) => void timerCommand({ type: 'selectTask', taskId: e.target.value || null })}
             >
-              <option value="">— no specific task —</option>
+              <option value="">{tr("— no specific task —")}</option>
               {candidates.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.title}
@@ -62,30 +64,32 @@ export function TimerView() {
             </select>
           </>
         ) : (
-          <span>Stand up, stretch, look away from the screen.</span>
+          <span>{tr("Stand up, stretch, look away from the screen.")}</span>
         )}
       </div>
 
       <div className="timer-controls">
-        <button className="icon-btn big" title="Restart this interval" aria-label="Restart interval" onClick={() => void timerCommand({ type: 'reset' })}>
+        <button className="icon-btn big" title={tr("Restart this interval")} aria-label={tr("Restart interval")} onClick={() => void timerCommand({ type: 'reset' })}>
           <Icon name="reset" size={22} />
         </button>
         <button
           className="play-big"
-          aria-label={timer.status === 'running' ? 'Pause' : 'Start'}
+          data-tour="timer-start"
+          data-tip={tr(TIPS.timerStart)}
+          aria-label={timer.status === 'running' ? tr("Pause") : tr("Start")}
           onClick={() => void timerCommand({ type: 'toggle' })}
         >
           <Icon name={timer.status === 'running' ? 'pause' : 'play'} size={30} />
         </button>
-        <button className="icon-btn big" title="Skip to next interval" aria-label="Skip" onClick={() => void timerCommand({ type: 'skip' })}>
+        <button className="icon-btn big" title={tr("Skip to next interval")} aria-label={tr("Skip")} onClick={() => void timerCommand({ type: 'skip' })}>
           <Icon name="skip" size={20} />
         </button>
-        <button className="icon-btn big" title="Stop and discard" aria-label="Stop" onClick={() => void timerCommand({ type: 'stop' })}>
+        <button className="icon-btn big" title={tr("Stop and discard")} aria-label={tr("Stop")} onClick={() => void timerCommand({ type: 'stop' })}>
           <Icon name="stop" size={18} />
         </button>
       </div>
 
-      <div className="cycle-dots" title={`${dotsDone} of ${every} focus intervals before a long break`}>
+      <div className="cycle-dots" title={tr('{done} of {every} focus intervals before a long break', { done: dotsDone, every })}>
         {Array.from({ length: every }, (_, i) => (
           <span key={i} className={i < dotsDone ? 'dot on' : 'dot'} />
         ))}
@@ -93,7 +97,7 @@ export function TimerView() {
 
       {task && (
         <div className="timer-task-stats">
-          <Icon name="tomato" size={14} /> {task.completedPomodoros} / {task.estimatedPomodoros} pomodoros on this task
+          <Icon name="tomato" size={14} /> {task.completedPomodoros} / {task.estimatedPomodoros}{' '}{tr("pomodoros on this task")}
         </div>
       )}
     </div>

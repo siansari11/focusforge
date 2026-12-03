@@ -13,6 +13,7 @@ import { useToday } from '../../lib/hooks'
 import { listPath, navigate } from '../../lib/router'
 import { dispatch, useApp, useData } from '../../state/store'
 import { StatusPill } from '../statuses/StatusNoteField'
+import { tr } from '../i18n'
 
 export function TopicsView() {
   const data = useData()
@@ -24,17 +25,17 @@ export function TopicsView() {
     <div className="report-view topics-view">
       <header className="view-head">
         <div className="view-title">
-          <h1>Topics</h1>
+          <h1>{tr("Topics")}</h1>
           <span className="view-sub">{formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
         </div>
         <div className="btn-row week-nav">
-          <button className="btn small" aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>
+          <button className="btn small" aria-label={tr("Previous day")} onClick={() => setDay(addDays(day, -1))}>
             ‹
           </button>
           <button className="btn small" disabled={day === today} onClick={() => setDay(today)}>
-            Today
+            {tr("Today")}
           </button>
-          <button className="btn small" aria-label="Next day" onClick={() => setDay(addDays(day, 1))}>
+          <button className="btn small" aria-label={tr("Next day")} onClick={() => setDay(addDays(day, 1))}>
             ›
           </button>
         </div>
@@ -43,7 +44,7 @@ export function TopicsView() {
         {cards.length === 0 ? (
           <div className="empty">
             <Icon name="layers" size={28} />
-            <p>No topics yet. Open any task and tick “Topic” – its sub-tasks will be grouped here and on the board.</p>
+            <p>{tr("No topics yet. Open any task and tick “Topic” – its sub-tasks will be grouped here and on the board.")}</p>
             <NewTopic />
           </div>
         ) : (
@@ -65,15 +66,15 @@ export function TopicsView() {
                     <div className="bar small">
                       <div className="bar-fill" style={{ width: `${pct}%` }} />
                     </div>
-                    <h3>{day === today ? 'Today' : formatDay(day)}</h3>
-                    {due.length ? <TopicItems tasks={due} /> : <p className="hint">Nothing planned.</p>}
+                    <h3>{day === today ? tr("Today") : formatDay(day)}</h3>
+                    {due.length ? <TopicItems tasks={due} /> : <p className="hint">{tr("Nothing planned.")}</p>}
                     {later.length > 0 && (
                       <details>
-                        <summary>Other open ({later.length})</summary>
+                        <summary>{tr("Other open (")}{later.length})</summary>
                         <TopicItems tasks={later} />
                       </details>
                     )}
-                    <QuickAdd list={{ kind: 'topic', topicId: topic.id }} today={today} compact placeholder="Add to this topic" extra={{ plannedFor: day, projectId: topic.projectId }} />
+                    <QuickAdd list={{ kind: 'topic', topicId: topic.id }} today={today} compact placeholder={tr("Add to this topic")} extra={{ plannedFor: day, projectId: topic.projectId }} />
                   </section>
                 )
               })}
@@ -114,9 +115,9 @@ function NewTopic() {
         setName('')
       }}
     >
-      <input value={name} placeholder="New topic name" aria-label="New topic name" onChange={(e) => setName(e.target.value)} />
+      <input value={name} placeholder={tr("New topic name")} aria-label={tr("New topic name")} onChange={(e) => setName(e.target.value)} />
       <button className="btn small" type="submit">
-        <Icon name="plus" size={14} /> Add topic
+        <Icon name="plus" size={14} />{' '}{tr("Add topic")}
       </button>
     </form>
   )

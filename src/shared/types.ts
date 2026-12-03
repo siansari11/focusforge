@@ -174,6 +174,10 @@ export interface Settings {
   weekStartsOn: 0 | 1
   /** When the first-run setup wizard was finished/skipped on this computer. */
   setupCompletedAt: ISODateTime | null
+  /** Feature "language": app language. */
+  language: 'en' | 'de'
+  /** Feature "help": when the guided tour was finished/skipped on this device. */
+  tourCompletedAt: ISODateTime | null
 }
 
 export interface AppData {
@@ -192,7 +196,7 @@ export interface AppData {
  * Settings that describe *this computer* (window position, shortcuts …) and
  * therefore never travel through sync.
  */
-export const DEVICE_LOCAL_SETTINGS = ['widget', 'shortcuts', 'launchAtLogin', 'closeToTray', 'setupCompletedAt'] as const satisfies ReadonlyArray<keyof Settings>
+export const DEVICE_LOCAL_SETTINGS = ['widget', 'shortcuts', 'launchAtLogin', 'closeToTray', 'setupCompletedAt', 'tourCompletedAt'] as const satisfies ReadonlyArray<keyof Settings>
 
 /* ------------------------------------------------------------------------- */
 /* Timer                                                                      */

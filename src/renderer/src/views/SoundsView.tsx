@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ambient, SOUNDS } from '../audio/ambient'
 import { Icon } from '../components/Icon'
 import { dispatch, useData } from '../state/store'
+import { tr } from '../features/i18n'
 
 let version = 0
 ambient.subscribe(() => (version += 1))
@@ -16,18 +17,18 @@ export function SoundsView() {
     <div className="sounds-view">
       <header className="view-head">
         <div className="view-title">
-          <h1>Sounds</h1>
-          <span className="view-sub">Mix ambient sounds to block out distractions. Everything is generated live — no downloads.</span>
+          <h1>{tr("Sounds")}</h1>
+          <span className="view-sub">{tr("Mix ambient sounds to block out distractions. Everything is generated live — no downloads.")}</span>
         </div>
         <button className="btn" onClick={() => ambient.stopAll()} disabled={!ambient.playing}>
-          <Icon name="stop" size={14} /> Stop all
+          <Icon name="stop" size={14} />{' '}{tr("Stop all")}
         </button>
       </header>
 
       <div className="sound-master">
         <Icon name="sound" />
         <label>
-          Master volume
+          {tr("Master volume")}
           <input type="range" min={0} max={1} step={0.01} value={ambient.masterVolume} onChange={(e) => ambient.setMaster(Number(e.target.value))} />
         </label>
         <label className="toggle-row">
@@ -36,7 +37,7 @@ export function SoundsView() {
             checked={settings.ambientOnlyDuringFocus}
             onChange={(e) => void dispatch({ type: 'settings/update', patch: { ambientOnlyDuringFocus: e.target.checked } })}
           />
-          Only play while a focus interval is running
+          {tr("Only play while a focus interval is running")}
         </label>
       </div>
 
@@ -47,7 +48,7 @@ export function SoundsView() {
             <div key={s.id} className={v > 0 ? 'sound-card on' : 'sound-card'}>
               <button className="sound-toggle" aria-pressed={v > 0} onClick={() => ambient.setVolume(s.id, v > 0 ? 0 : 0.5)}>
                 <SoundGlyph id={s.id} />
-                <span>{s.label}</span>
+                <span>{tr(s.label)}</span>
               </button>
               <input
                 type="range"
@@ -55,7 +56,7 @@ export function SoundsView() {
                 max={1}
                 step={0.01}
                 value={v}
-                aria-label={`${s.label} volume`}
+                aria-label={`${tr(s.label)} – ${tr('volume')}`}
                 onChange={(e) => ambient.setVolume(s.id, Number(e.target.value))}
               />
             </div>

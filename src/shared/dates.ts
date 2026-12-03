@@ -47,8 +47,17 @@ export function dayOf(isoDateTime: string): ISODate {
   return toISODate(new Date(isoDateTime))
 }
 
+let dateLocale: string | undefined
+/** Language of formatted dates (feature: language). `undefined` = the system's. */
+export function setDateLocale(locale: string | undefined): void {
+  dateLocale = locale
+}
+export function getDateLocale(): string | undefined {
+  return dateLocale
+}
+
 export function formatDay(day: ISODate, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }): string {
-  return parseISODate(day).toLocaleDateString(undefined, opts)
+  return parseISODate(day).toLocaleDateString(dateLocale, opts)
 }
 
 /** `mm:ss` for a millisecond count (rounds up so 0.2s shows as 00:01). */

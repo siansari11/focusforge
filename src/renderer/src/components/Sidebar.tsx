@@ -7,6 +7,8 @@ import { listPath, navigate, type Route } from '../lib/router'
 import { dispatch, useData } from '../state/store'
 import { TopicNav } from '../features/topics/TopicNav'
 import { Icon, type IconName } from './Icon'
+import { tr } from '../features/i18n'
+import { LIST_TIPS } from '../features/help/tips' // feature: help
 
 const SMART_LISTS: Array<{ kind: 'inbox' | 'today' | 'upcoming' | 'all' | 'someday' | 'logbook' | 'waiting' | 'reminders'; label: string; icon: IconName }> = [
   { kind: 'inbox', label: 'Inbox', icon: 'inbox' },
@@ -49,10 +51,10 @@ export function Sidebar({ route }: { route: Route }) {
   }
 
   return (
-    <nav className="sidebar" aria-label="Lists">
+    <nav className="sidebar" aria-label={tr("Lists")}>
       <div className="sidebar-brand">
         <Icon name="tomato" size={20} />
-        <span>FocusForge</span>
+        <span>{tr("FocusForge")}</span>
       </div>
 
       <form
@@ -66,8 +68,8 @@ export function Sidebar({ route }: { route: Route }) {
         <Icon name="search" size={16} />
         <input
           value={query}
-          placeholder="Search tasks"
-          aria-label="Search tasks"
+          placeholder={tr("Search tasks")}
+          aria-label={tr("Search tasks")}
           onChange={(e) => {
             setQuery(e.target.value)
             if (e.target.value.trim()) navigate(listPath({ kind: 'search', query: e.target.value.trim() }))
@@ -75,19 +77,19 @@ export function Sidebar({ route }: { route: Route }) {
         />
       </form>
 
-      <ul className="nav-list">
+      <ul className="nav-list" data-tour="lists">
         {SMART_LISTS.map((l) => (
           <li key={l.kind}>
-            <button className={sameList(current, { kind: l.kind }) ? 'nav-item active' : 'nav-item'} onClick={() => go({ kind: l.kind })}>
+            <button className={sameList(current, { kind: l.kind }) ? 'nav-item active' : 'nav-item'} onClick={() => go({ kind: l.kind })} data-tip={LIST_TIPS[l.kind] ? tr(LIST_TIPS[l.kind]) : undefined}>
               <Icon name={l.icon} size={17} />
-              <span className="nav-label">{l.label}</span>
+              <span className="nav-label">{tr(l.label)}</span>
               {counts[l.kind] ? <span className="nav-count">{counts[l.kind]}</span> : null}
             </button>
           </li>
         ))}
       </ul>
 
-      <div className="nav-heading">Projects</div>
+      <div className="nav-heading">{tr("Projects")}</div>
       <ul className="nav-list nav-scroll">
         {projects.map((p) => {
           const pct = Math.round(projectProgress(p.id, data.tasks) * 100)
@@ -110,7 +112,7 @@ export function Sidebar({ route }: { route: Route }) {
             <input
               autoFocus
               className="nav-input"
-              placeholder="Project name"
+              placeholder={tr("Project name")}
               value={newProject}
               onChange={(e) => setNewProject(e.target.value)}
               onBlur={addProject}
@@ -129,7 +131,7 @@ export function Sidebar({ route }: { route: Route }) {
       {(data.tags.length > 0 || contexts.length > 0) && (
         <>
           <button className="nav-heading nav-heading-btn" onClick={() => setShowTags(!showTags)} aria-expanded={showTags}>
-            <Icon name={showTags ? 'chevronDown' : 'chevronRight'} size={14} /> Tags &amp; contexts
+            <Icon name={showTags ? 'chevronDown' : 'chevronRight'} size={14} />{' '}{tr("Tags & contexts")}
           </button>
           {showTags && (
             <ul className="nav-list chips">
@@ -161,10 +163,10 @@ export function Sidebar({ route }: { route: Route }) {
       <div className="sidebar-footer">
         <button className="nav-item" onClick={() => setAdding(true)}>
           <Icon name="plus" size={17} />
-          <span className="nav-label">Add project</span>
+          <span className="nav-label">{tr("Add project")}</span>
         </button>
         {window.api.host === 'desktop' && (
-          <button className="icon-btn" title="Show / hide the Today widget (Ctrl+Alt+F)" onClick={() => window.api.toggleWidget()}>
+          <button className="icon-btn" title={tr("Show / hide the Today widget (Ctrl+Alt+F)")} onClick={() => window.api.toggleWidget()}>
             <Icon name="widget" />
           </button>
         )}

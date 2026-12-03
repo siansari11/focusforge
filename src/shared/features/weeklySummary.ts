@@ -45,13 +45,18 @@ function inRange(iso: string | null, start: ISODate, end: ISODate): boolean {
   return d >= start && d <= end
 }
 
-function pctChange(now: number, before: number): string {
-  if (before === 0) return now > 0 ? 'up from nothing the week before' : 'the same as the week before'
+/** Translator for the written recap (feature: language). English templates are the keys. */
+export type Translate = (text: string, vars?: Record<string, string | number>) => string
+const fmt: Translate = (text, vars) => Object.entries(vars ?? {}).reduce((out, [k, v]) => out.split(`{${k}}`).join(String(v)), text)
+
+function change(now: number, before: number, tr: Translate): string {
+  if (before === 0) return now > 0 ? tr('up from nothing the week before') : tr('the same as the week before')
   const p = Math.round(((now - before) / before) * 100)
-  return p === 0 ? 'the same as the week before' : `${p > 0 ? 'up' : 'down'} ${Math.abs(p)}% on the week before`
+  if (p === 0) return tr('the same as the week before')
+  return p > 0 ? tr('up {p}% on the week before', { p }) : tr('down {p}% on the week before', { p: Math.abs(p) })
 }
 
-export function weeklySummary(data: AppData, anyDayInWeek: ISODate, today: ISODate): WeekSummary {
+export function weeklySummary(data: AppData, anyDayInWeek: ISODate, today: ISODate, tr: Translate = fmt): WeekSummary {
   const start = weekStart(anyDayInWeek)
   const end = addDays(start, 6)
   const range = { start, end }
@@ -90,23 +95,26 @@ export function weeklySummary(data: AppData, anyDayInWeek: ISODate, today: ISODa
   const byProject = breakdown(data, range, 'project', 6)
 
   const text: string[] = []
-  const hours = (m: number): string => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`)
+  const hours = (m: number): string => (m >= 60 ? tr('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : tr('{m} min', { m }))
+  const n = completed.length
   text.push(
-    completed.length
-      ? `You finished ${completed.length} task${completed.length === 1 ? '' : 's'} (${pctChange(completed.length, p.tasksCompleted)}) and added ${added} new one${added === 1 ? '' : 's'}.`
-      : `No tasks were marked done this week; ${added} new task${added === 1 ? ' was' : 's were'} added.`
+    n
+      ? tr(n === 1 ? 'You finished 1 task ({change}).' : 'You finished {n} tasks ({change}).', { n, change: change(n, p.tasksCompleted, tr) }) +
+          ' ' +
+          tr(added === 1 ? '1 new task was added.' : '{n} new tasks were added.', { n: added })
+      : tr('No tasks were marked done this week.') + ' ' + tr(added === 1 ? '1 new task was added.' : '{n} new tasks were added.', { n: added })
   )
   text.push(
     focusMinutes
-      ? `You focused for ${hours(focusMinutes)} across ${s.pomodoros} Pomodoro${s.pomodoros === 1 ? '' : 's'} – ${pctChange(focusMinutes, prevMinutes)}.`
-      : 'No focus sessions were logged this week.'
+      ? tr('You focused for {time} in {n} Pomodoros – {change}.', { time: hours(focusMinutes), n: s.pomodoros, change: change(focusMinutes, prevMinutes, tr) })
+      : tr('No focus sessions were logged this week.')
   )
-  if (bestDay && bestDay.minutes > 0) text.push(`Your most focused day was ${formatDay(bestDay.day, { weekday: 'long' })} with ${hours(bestDay.minutes)}.`)
-  if (byProject.length) text.push(`Most time went to ${byProject[0].label}${byProject[1] ? `, followed by ${byProject[1].label}` : ''}.`)
-  if (byTopic.length && byTopic[0].title !== 'No topic') text.push(`Most progress by topic: ${byTopic.slice(0, 3).map((t) => `${t.title} (${t.count})`).join(', ')}.`)
-  if (waitingOrBlocked.length) text.push(`${waitingOrBlocked.length} task${waitingOrBlocked.length === 1 ? ' is' : 's are'} waiting or blocked – check follow-ups before next week.`)
-  if (overdue.length) text.push(`${overdue.length} open task${overdue.length === 1 ? ' is' : 's are'} past the due date.`)
-  if (!waitingOrBlocked.length && !overdue.length) text.push('Nothing is overdue, waiting or blocked. 🎉')
+  if (bestDay && bestDay.minutes > 0) text.push(tr('Your most focused day was {day} with {time}.', { day: formatDay(bestDay.day, { weekday: 'long' }), time: hours(bestDay.minutes) }))
+  if (byProject.length) text.push(byProject[1] ? tr('Most time went to {a}, followed by {b}.', { a: tr(byProject[0].label), b: tr(byProject[1].label) }) : tr('Most time went to {a}.', { a: tr(byProject[0].label) }))
+  if (byTopic.length && byTopic[0].title !== 'No topic') text.push(tr('Most progress by topic: {list}.', { list: byTopic.slice(0, 3).map((t) => `${t.title} (${t.count})`).join(', ') }))
+  if (waitingOrBlocked.length) text.push(tr(waitingOrBlocked.length === 1 ? '1 task is waiting or blocked – check follow-ups before next week.' : '{n} tasks are waiting or blocked – check follow-ups before next week.', { n: waitingOrBlocked.length }))
+  if (overdue.length) text.push(tr(overdue.length === 1 ? '1 open task is past its due date.' : '{n} open tasks are past their due date.', { n: overdue.length }))
+  if (!waitingOrBlocked.length && !overdue.length) text.push(tr('Nothing is overdue, waiting or blocked. 🎉'))
 
   return {
     start,

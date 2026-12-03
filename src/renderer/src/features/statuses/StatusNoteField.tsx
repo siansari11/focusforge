@@ -2,8 +2,9 @@
  * Feature: workflow statuses – extra fields for Waiting / Blocked / In Review:
  * a note on who or what you are waiting for, and a follow-up reminder.
  */
-import type { Task } from '@shared/types'
+import { STATUS_LABELS, type Task } from '@shared/types'
 import { ReminderField } from '../reminders/ReminderField'
+import { tr } from '../i18n'
 
 const NOTE_LABEL: Partial<Record<Task['status'], string>> = {
   waiting: 'Waiting on',
@@ -21,11 +22,11 @@ export function StatusNoteField({ task, update }: { task: Task; update: (patch: 
         <input
           key={task.status}
           defaultValue={task.statusNote}
-          placeholder={task.status === 'waiting' ? 'e.g. reply from DRV' : task.status === 'blocked' ? 'e.g. missing document' : 'e.g. manager approval'}
+          placeholder={task.status === 'waiting' ? tr("e.g. reply from DRV") : task.status === 'blocked' ? tr("e.g. missing document") : tr("e.g. manager approval")}
           onBlur={(e) => e.target.value.trim() !== task.statusNote && update({ statusNote: e.target.value.trim() })}
         />
       </label>
-      <ReminderField task={task} update={update} label="Follow up on" />
+      <ReminderField task={task} update={update} label={tr("Follow up on")} />
     </div>
   )
 }
@@ -33,6 +34,6 @@ export function StatusNoteField({ task, update }: { task: Task; update: (patch: 
 /** Small coloured status label for cards and rows (only for Waiting, Blocked, In Review, Cancelled). */
 export function StatusPill({ status }: { status: Task['status'] }) {
   if (status === 'todo' || status === 'next' || status === 'doing' || status === 'done') return null
-  const text = { waiting: 'Waiting', blocked: 'Blocked', review: 'In review', cancelled: 'Cancelled' }[status]
+  const text = tr(STATUS_LABELS[status])
   return <span className={`status-pill status-${status}`}>{text}</span>
 }

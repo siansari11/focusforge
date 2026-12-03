@@ -19,6 +19,7 @@ import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { listPath, navigate } from '../lib/router'
 import { useApp, useData } from '../state/store'
+import { tr } from '../features/i18n'
 
 type Mode = 'timeline' | 'bars' | 'table'
 type Zoom = 'day' | 'week' | 'month'
@@ -56,15 +57,15 @@ export function ProgressView() {
     <div className="progress-view">
       <header className="view-head">
         <div className="view-title">
-          <h1>Progress</h1>
+          <h1>{tr("Progress")}</h1>
           <span className="view-sub">
-            {groups.length} {groups.length === 1 ? 'stream' : 'streams'} in parallel · average {pct(overall)} complete
+            {groups.length} {groups.length === 1 ? 'stream' : 'streams'}{' '}{tr("in parallel · average")}{' '}{pct(overall)}{' '}{tr("complete")}
           </span>
         </div>
-        <div className="segmented" role="tablist" aria-label="Chart type">
+        <div className="segmented" role="tablist" aria-label={tr("Chart type")}>
           {(['timeline', 'bars', 'table'] as const).map((m) => (
             <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
-              {m === 'timeline' ? 'Timeline' : m === 'bars' ? 'Side by side' : 'Table'}
+              {m === 'timeline' ? tr("Timeline") : m === 'bars' ? tr("Side by side") : tr("Table")}
             </button>
           ))}
         </div>
@@ -72,38 +73,38 @@ export function ProgressView() {
 
       <div className="chart-filters">
         {mode === 'timeline' && (
-          <div className="segmented small" role="group" aria-label="Zoom">
+          <div className="segmented small" role="group" aria-label={tr("Zoom")}>
             {(['day', 'week', 'month'] as const).map((z) => (
               <button key={z} className={zoom === z ? 'on' : ''} onClick={() => setZoom(z)}>
-                {z === 'day' ? 'Days' : z === 'week' ? 'Weeks' : 'Months'}
+                {z === 'day' ? tr("Days") : z === 'week' ? tr("Weeks") : tr("Months")}
               </button>
             ))}
           </div>
         )}
         <label className="toggle-row">
-          <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Completed projects
+          <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />{' '}{tr("Completed projects")}
         </label>
         <label className="toggle-row">
-          <input type="checkbox" checked={showInbox} onChange={(e) => setShowInbox(e.target.checked)} /> Inbox tasks
+          <input type="checkbox" checked={showInbox} onChange={(e) => setShowInbox(e.target.checked)} />{' '}{tr("Inbox tasks")}
         </label>
         <span className="legend">
           <span className="legend-item">
-            <span className="legend-swatch filled" /> done
+            <span className="legend-swatch filled" />{' '}{tr("done")}
           </span>
           <span className="legend-item">
-            <span className="legend-swatch track" /> remaining
+            <span className="legend-swatch track" />{' '}{tr("remaining")}
           </span>
           <span className="legend-item">
-            <span className="legend-today" /> today
+            <span className="legend-today" />{' '}{tr("today")}
           </span>
-          <span className="legend-item overdue-text">● overdue</span>
+          <span className="legend-item overdue-text">{tr("● overdue")}</span>
         </span>
       </div>
 
       {groups.length === 0 ? (
         <div className="empty">
           <Icon name="progress" size={28} />
-          <p>Create a project or add tasks to see their progress side by side.</p>
+          <p>{tr("Create a project or add tasks to see their progress side by side.")}</p>
         </div>
       ) : mode === 'timeline' ? (
         <Timeline groups={groups} today={today} zoom={zoom} collapsed={collapsed} onToggle={toggle} />
@@ -142,26 +143,26 @@ function Tooltip({ tip }: { tip: Tip | null }) {
         {r.label}
       </div>
       <div className="tip-row">
-        <span>Progress</span>
+        <span>{tr("Progress")}</span>
         <strong>{pct(r.progress)}</strong>
       </div>
       <div className="tip-row">
-        <span>{r.kind === 'project' ? 'Tasks done' : r.total > 1 ? 'Sub-tasks done' : 'Status'}</span>
-        <strong>{r.kind === 'task' && r.total === 1 ? (r.done ? 'Done' : 'Open') : `${r.done} / ${r.total}`}</strong>
+        <span>{r.kind === 'project' ? tr("Tasks done") : r.total > 1 ? tr("Sub-tasks done") : tr("Status")}</span>
+        <strong>{r.kind === 'task' && r.total === 1 ? (r.done ? tr("Done") : tr("Open")) : `${r.done} / ${r.total}`}</strong>
       </div>
       <div className="tip-row">
-        <span>Pomodoros</span>
+        <span>{tr("Pomodoros")}</span>
         <strong>
           {r.pomodoros.done} / {r.pomodoros.estimated}
         </strong>
       </div>
       <div className="tip-row">
-        <span>Window</span>
+        <span>{tr("Window")}</span>
         <strong>
           {formatDay(r.span.start)} – {formatDay(r.span.end)}
         </strong>
       </div>
-      {r.overdue && <div className="tip-warn">● Overdue</div>}
+      {r.overdue && <div className="tip-warn">{tr("● Overdue")}</div>}
     </div>
   )
 }
@@ -219,17 +220,17 @@ function Timeline({ groups, today, zoom, collapsed, onToggle }: { groups: Groups
       <div className="timeline-inner" style={{ width: LABEL_W + width }}>
         <div className="timeline-header" style={{ height: 46 }}>
           <div className="timeline-corner" style={{ width: LABEL_W }}>
-            Project / task
+            {tr("Project / task")}
           </div>
           <div className="timeline-scale" style={{ width }}>
             {months.map((m) => (
               <span key={m.day} className="month-label" style={{ left: x(m.day) }}>
-                {m.label}
+                {tr(m.label)}
               </span>
             ))}
             {ticks.map((t) => (
               <span key={t.day} className={`tick-label${t.major ? ' major' : ''}${t.day === today ? ' is-today' : ''}`} style={{ left: x(t.day) + (zoom === 'day' ? ppd / 2 : 0) }}>
-                {t.label}
+                {tr(t.label)}
               </span>
             ))}
           </div>
@@ -246,7 +247,7 @@ function Timeline({ groups, today, zoom, collapsed, onToggle }: { groups: Groups
                 const d = parseISODate(addDays(bounds.start, i)).getDay()
                 return d === 0 || d === 6 ? <span key={i} className="weekend" style={{ left: i * ppd, width: ppd }} /> : null
               })}
-            <span className="today-line" style={{ left: x(today) + (zoom === 'day' ? ppd / 2 : 0) }} title="Today" />
+            <span className="today-line" style={{ left: x(today) + (zoom === 'day' ? ppd / 2 : 0) }} title={tr("Today")} />
           </div>
 
           {rows.map((r, i) => {
@@ -257,7 +258,7 @@ function Timeline({ groups, today, zoom, collapsed, onToggle }: { groups: Groups
               <div key={`${r.kind}-${r.id}`} className={`timeline-row ${r.kind}`} style={{ top: i * ROW_H, height: ROW_H }}>
                 <div className="timeline-label" style={{ width: LABEL_W }}>
                   {r.kind === 'project' ? (
-                    <button className="icon-btn tiny" aria-label={collapsed.has(r.id) ? 'Expand' : 'Collapse'} onClick={() => onToggle(r.id)}>
+                    <button className="icon-btn tiny" aria-label={collapsed.has(r.id) ? tr("Expand") : tr("Collapse")} onClick={() => onToggle(r.id)}>
                       <Icon name={collapsed.has(r.id) ? 'chevronRight' : 'chevronDown'} size={14} />
                     </button>
                   ) : (
@@ -267,7 +268,7 @@ function Timeline({ groups, today, zoom, collapsed, onToggle }: { groups: Groups
                   <button className="link-btn" onClick={() => openRow(r, select)} title={r.label}>
                     {r.label}
                   </button>
-                  {r.overdue && <span className="overdue-dot" title="Overdue" />}
+                  {r.overdue && <span className="overdue-dot" title={tr("Overdue")} />}
                 </div>
                 <div
                   className={`gantt-bar ${r.kind}${r.overdue ? ' overdue' : ''}`}
@@ -315,7 +316,7 @@ function BarRow({ row, onTip, onOpen, expander, expanded }: { row: ProgressRow; 
     <div className={`pbar-row ${row.kind}`}>
       <div className="pbar-label">
         {expander ? (
-          <button className="icon-btn tiny" onClick={expander} aria-label={expanded ? 'Collapse' : 'Expand'}>
+          <button className="icon-btn tiny" onClick={expander} aria-label={expanded ? tr("Collapse") : tr("Expand")}>
             <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={14} />
           </button>
         ) : (
@@ -325,7 +326,7 @@ function BarRow({ row, onTip, onOpen, expander, expanded }: { row: ProgressRow; 
         <button className="link-btn" onClick={onOpen} title={row.label}>
           {row.label}
         </button>
-        {row.overdue && <span className="overdue-dot" title="Overdue" />}
+        {row.overdue && <span className="overdue-dot" title={tr("Overdue")} />}
       </div>
       <div
         className="pbar-track"
@@ -351,13 +352,13 @@ function ProgressTable({ groups }: { groups: Groups }) {
       <table className="data-table">
         <thead>
           <tr>
-            <th>Project / task</th>
-            <th className="num">Progress</th>
-            <th className="num">Done</th>
-            <th className="num">Pomodoros</th>
-            <th>Start</th>
-            <th>End</th>
-            <th>Status</th>
+            <th>{tr("Project / task")}</th>
+            <th className="num">{tr("Progress")}</th>
+            <th className="num">{tr("Done")}</th>
+            <th className="num">{tr("Pomodoros")}</th>
+            <th>{tr("Start")}</th>
+            <th>{tr("End")}</th>
+            <th>{tr("Status")}</th>
           </tr>
         </thead>
         <tbody>
@@ -374,7 +375,7 @@ function ProgressTable({ groups }: { groups: Groups }) {
                 </td>
                 <td>{formatDay(r.span.start)}</td>
                 <td>{formatDay(r.span.end)}</td>
-                <td>{r.progress >= 1 ? 'Done' : r.overdue ? 'Overdue' : 'On track'}</td>
+                <td>{r.progress >= 1 ? tr("Done") : r.overdue ? tr("Overdue") : tr("On track")}</td>
               </tr>
             ))
           )}

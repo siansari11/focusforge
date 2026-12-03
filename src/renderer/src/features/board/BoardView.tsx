@@ -20,6 +20,8 @@ import { useToday } from '../../lib/hooks'
 import { seriesColor } from '../../lib/palette'
 import { dispatch, useData } from '../../state/store'
 import { useLocalPref } from './prefs'
+import { tr } from '../i18n'
+import { TIPS } from '../help/tips'
 
 /** Always-visible columns; Waiting/Blocked/In Review appear when used (or when "All statuses" is on). */
 const CORE: readonly TaskStatus[] = ['todo', 'next', 'doing', 'done']
@@ -37,30 +39,30 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
 
   return (
     <div className="board-view">
-      <div className="board-toolbar" role="toolbar" aria-label="Board options">
+      <div className="board-toolbar" role="toolbar" aria-label={tr("Board options")} data-tour="board-options" data-tip={tr(TIPS.boardOptions)}>
         <label>
-          Group by
+          {tr("Group by")}
           <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as BoardGroupBy)}>
-            <option value="none">Nothing</option>
-            <option value="topic">Topic</option>
-            <option value="project">Project</option>
+            <option value="none">{tr("Nothing")}</option>
+            <option value="topic">{tr("Topic")}</option>
+            <option value="project">{tr("Project")}</option>
           </select>
         </label>
         {groupBy !== 'none' && (
-          <div className="segmented small" role="tablist" aria-label="Layout">
+          <div className="segmented small" role="tablist" aria-label={tr("Layout")}>
             <button role="tab" aria-selected={layout === 'swimlanes'} className={layout === 'swimlanes' ? 'on' : ''} onClick={() => setLayout('swimlanes')}>
-              Lanes × status
+              {tr("Lanes × status")}
             </button>
             <button role="tab" aria-selected={layout === 'columns'} className={layout === 'columns' ? 'on' : ''} onClick={() => setLayout('columns')}>
-              {groupBy === 'topic' ? 'Topic' : 'Project'} columns
+              {groupBy === 'topic' ? tr("Topic") : tr("Project")}{' '}{tr("columns")}
             </button>
           </div>
         )}
         <label className="inline-check">
-          <input type="checkbox" checked={subCards} onChange={(e) => setSubCards(e.target.checked)} /> Sub-tasks as cards
+          <input type="checkbox" checked={subCards} onChange={(e) => setSubCards(e.target.checked)} />{' '}{tr("Sub-tasks as cards")}
         </label>
         <label className="inline-check">
-          <input type="checkbox" checked={allStatuses} onChange={(e) => setAllStatuses(e.target.checked)} /> All statuses
+          <input type="checkbox" checked={allStatuses} onChange={(e) => setAllStatuses(e.target.checked)} />{' '}{tr("All statuses")}
         </label>
       </div>
 
@@ -74,13 +76,13 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
               <KanbanBoard tasks={g.tasks} list={list} statuses={statuses} extra={laneDefaults(groupBy, g)} accept={laneAccept(data, groupBy, g)} />
             </section>
           ))}
-          {groups.length === 0 && <p className="empty">Nothing here yet.</p>}
+          {groups.length === 0 && <p className="empty">{tr("Nothing here yet.")}</p>}
         </div>
       ) : (
         <GroupColumns groups={groups} groupBy={groupBy} list={list} />
       )}
       {groupBy === 'topic' && !data.tasks.some((t) => t.isTopic) && (
-        <p className="hint board-hint">Tip: open a task and tick “Topic” to give it its own lane with all its sub-tasks.</p>
+        <p className="hint board-hint">{tr("Tip: open a task and tick “Topic” to give it its own lane with all its sub-tasks.")}</p>
       )}
     </div>
   )
@@ -119,9 +121,9 @@ function LaneHeader({ group }: { group: BoardGroup }) {
   return (
     <header className="lane-head">
       {group.colorIndex !== null && <span className="project-dot" style={{ background: seriesColor(group.colorIndex) }} />}
-      <h2>{group.title}</h2>
+      <h2>{tr(group.title)}</h2>
       <span className="nav-count">
-        {done}/{total} done
+        {done}/{total}{' '}{tr("done")}
       </span>
       <div className="bar small lane-bar">
         <div className="bar-fill" style={{ width: `${pct}%` }} />
@@ -171,14 +173,14 @@ function GroupColumns({ groups, groupBy, list }: { groups: BoardGroup[]; groupBy
                   >
                     {TASK_STATUSES.map((s) => (
                       <option key={s} value={s}>
-                        {STATUS_LABELS[s]}
+                        {tr(STATUS_LABELS[s])}
                       </option>
                     ))}
                   </select>
                 </div>
               ))}
             </div>
-            <QuickAdd list={list} today={today} placeholder="Add new task" compact extra={laneDefaults(groupBy, g)} />
+            <QuickAdd list={list} today={today} placeholder={tr("Add new task")} compact extra={laneDefaults(groupBy, g)} />
           </section>
         )
       })}

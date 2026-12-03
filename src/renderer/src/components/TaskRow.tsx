@@ -8,6 +8,7 @@ import { dispatch, timerCommand, useApp, useData } from '../state/store'
 import { Icon } from './Icon'
 import { formatReminder } from '../features/reminders/ReminderField' // feature: reminders
 import { StatusPill } from '../features/statuses/StatusNoteField' // feature: statuses
+import { tr } from '../features/i18n'
 
 /** Checkbox + play button + title + metadata – used by every task list. */
 export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; showProject?: boolean; depth?: number }) {
@@ -38,7 +39,7 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
         {subs.length > 0 ? (
           <button
             className="icon-btn tiny"
-            aria-label={open ? 'Collapse sub-tasks' : 'Expand sub-tasks'}
+            aria-label={open ? tr("Collapse sub-tasks") : tr("Expand sub-tasks")}
             onClick={(e) => {
               e.stopPropagation()
               setOpen(!open)
@@ -60,8 +61,9 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
         {depth === 0 && !done ? (
           <button
             className={`play-btn${running ? ' running' : ''}`}
-            title={running ? 'Pause' : 'Start a Pomodoro for this task'}
-            aria-label={running ? 'Pause timer' : `Start Pomodoro: ${task.title}`}
+            data-tour="task-play"
+            title={running ? tr("Pause") : tr("Start a Pomodoro for this task")}
+            aria-label={running ? tr("Pause timer") : `Start Pomodoro: ${task.title}`}
             onClick={(e) => {
               e.stopPropagation()
               void timerCommand({ type: 'toggle', taskId: task.id })
@@ -75,7 +77,7 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
         <span className="task-title">{task.title}</span>
         <span className="task-meta">
           {/* feature: statuses / reminders / topics */}
-          {task.isTopic && <span className="meta-chip topic-chip">Topic</span>}
+          {task.isTopic && <span className="meta-chip topic-chip">{tr("Topic")}</span>}
           <StatusPill status={task.status} />
           {task.remindAt && !task.remindedAt && (
             <span className="meta-muted" title={`Reminder: ${formatReminder(task.remindAt)}`}>
@@ -104,14 +106,14 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
             </span>
           )}
           {depth === 0 && (task.estimatedPomodoros > 0 || task.completedPomodoros > 0) && (
-            <span className="meta-pomo" title="Pomodoros completed / estimated">
+            <span className="meta-pomo" title={tr("Pomodoros completed / estimated")}>
               <Icon name="tomato" size={14} />
               {task.completedPomodoros}/{task.estimatedPomodoros}
             </span>
           )}
           {task.dueDate && (
             <span className={isOverdue(task, today) ? 'meta-due overdue' : task.dueDate === today ? 'meta-due today' : 'meta-due'}>
-              {task.dueDate === today ? 'Today' : formatDay(task.dueDate)}
+              {task.dueDate === today ? tr("Today") : formatDay(task.dueDate)}
             </span>
           )}
         </span>

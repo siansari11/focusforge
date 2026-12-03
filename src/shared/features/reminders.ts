@@ -39,10 +39,20 @@ export interface ReminderMessage {
   body: string
 }
 
-export function reminderMessage(t: Task): ReminderMessage {
-  if (t.status === 'waiting') return { title: '⏰ Follow up', body: t.statusNote ? `${t.title}\nWaiting on: ${t.statusNote}` : t.title }
-  if (t.status === 'blocked') return { title: '⏰ Check blocker', body: t.statusNote ? `${t.title}\nBlocked by: ${t.statusNote}` : t.title }
-  return { title: '⏰ Reminder', body: t.title }
+const DE: Record<string, string> = {
+  '⏰ Follow up': '⏰ Nachfassen',
+  '⏰ Check blocker': '⏰ Hindernis prüfen',
+  '⏰ Reminder': '⏰ Erinnerung',
+  'Waiting on': 'Warten auf',
+  'Blocked by': 'Blockiert durch'
+}
+
+/** Notification text; `lang` follows Settings → Language (feature: language). */
+export function reminderMessage(t: Task, lang: 'en' | 'de' = 'en'): ReminderMessage {
+  const L = (s: string): string => (lang === 'de' ? (DE[s] ?? s) : s)
+  if (t.status === 'waiting') return { title: L('⏰ Follow up'), body: t.statusNote ? `${t.title}\n${L('Waiting on')}: ${t.statusNote}` : t.title }
+  if (t.status === 'blocked') return { title: L('⏰ Check blocker'), body: t.statusNote ? `${t.title}\n${L('Blocked by')}: ${t.statusNote}` : t.title }
+  return { title: L('⏰ Reminder'), body: t.title }
 }
 
 interface StoreLike {
@@ -55,7 +65,7 @@ export function fireDueReminders(store: StoreLike, notify: (task: Task, msg: Rem
   const data = store.get()
   const due = dueReminders(data, now)
   for (const t of due) {
-    if (data.settings.notifications) notify(t, reminderMessage(t))
+    if (data.settings.notifications) notify(t, reminderMessage(t, data.settings.language))
     store.dispatch({ type: 'task/update', id: t.id, patch: { remindedAt: now.toISOString() } })
   }
   return due.length

@@ -112,5 +112,7 @@ describe('feature: weekly summary', () => {
     expect(w.completed).toHaveLength(1)
     expect(w.waitingOrBlocked).toHaveLength(1)
     expect(w.text.join(' ')).toContain('You finished 1 task')
+    const de = weeklySummary(h.data, '2026-03-10', '2026-03-10', (x, v) => (x.startsWith('You finished 1') ? `Erledigt: 1 (${v?.change})` : x))
+    expect(de.text[0]).toContain('Erledigt: 1')
   })
 })

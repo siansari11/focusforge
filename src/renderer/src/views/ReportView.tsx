@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon'
 import { useApplyTheme, useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { useData } from '../state/store'
+import { tr } from '../features/i18n'
 
 const PRESETS: Array<{ id: RangePreset; label: string }> = [
   { id: 'today', label: 'Today' },
@@ -45,15 +46,15 @@ export function ReportView() {
     <div className="report-view">
       <header className="view-head">
         <div className="view-title">
-          <h1>Report</h1>
+          <h1>{tr("Report")}</h1>
           <span className="view-sub">
             {range.start === range.end ? formatDay(range.start, { weekday: 'long', month: 'long', day: 'numeric' }) : `${formatDay(range.start)} – ${formatDay(range.end)}`}
           </span>
         </div>
-        <div className="segmented" role="tablist" aria-label="Date range">
+        <div className="segmented" role="tablist" aria-label={tr("Date range")}>
           {PRESETS.map((p) => (
             <button key={p.id} role="tab" aria-selected={preset === p.id} className={preset === p.id ? 'on' : ''} onClick={() => setPreset(p.id)}>
-              {p.label}
+              {tr(p.label)}
             </button>
           ))}
         </div>
@@ -61,22 +62,22 @@ export function ReportView() {
 
       <div className="report-scroll">
         <div className="stat-tiles">
-          <Stat label="Focused time" value={formatDuration(summary.focusSeconds)} icon="timer" />
-          <Stat label="Pomodoros" value={String(summary.pomodoros)} icon="tomato" />
-          <Stat label="Tasks completed" value={String(summary.tasksCompleted)} icon="check" />
-          <Stat label="Avg / active day" value={summary.avgPerActiveDay.toFixed(1)} icon="chart" />
-          <Stat label="Current streak" value={`${streak} day${streak === 1 ? '' : 's'}`} icon="today" />
+          <Stat label={tr("Focused time")} value={formatDuration(summary.focusSeconds)} icon="timer" />
+          <Stat label={tr("Pomodoros")} value={String(summary.pomodoros)} icon="tomato" />
+          <Stat label={tr("Tasks completed")} value={String(summary.tasksCompleted)} icon="check" />
+          <Stat label={tr("Avg / active day")} value={summary.avgPerActiveDay.toFixed(1)} icon="chart" />
+          <Stat label={tr("Current streak")} value={`${streak} day${streak === 1 ? '' : 's'}`} icon="today" />
         </div>
 
         {summary.focusSeconds === 0 ? (
           <div className="empty">
             <Icon name="chart" size={28} />
-            <p>No focus sessions in this range yet. Start a Pomodoro to fill this report.</p>
+            <p>{tr("No focus sessions in this range yet. Start a Pomodoro to fill this report.")}</p>
           </div>
         ) : (
           <div className="chart-grid">
             {daily.length > 1 && (
-              <ChartCard title="Focus minutes per day" wide>
+              <ChartCard title={tr("Focus minutes per day")} wide>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={daily} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke={ink.grid} />
@@ -94,14 +95,14 @@ export function ReportView() {
               </ChartCard>
             )}
 
-            <ChartCard title="Time by task">
+            <ChartCard title={tr("Time by task")}>
               <RankedBars slices={byTask} />
             </ChartCard>
-            <ChartCard title="Time by project">
+            <ChartCard title={tr("Time by project")}>
               <RankedBars slices={byProject} />
             </ChartCard>
 
-            <ChartCard title="Completed intervals by hour of day" wide>
+            <ChartCard title={tr("Completed intervals by hour of day")} wide>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={hourly} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke={ink.grid} />
@@ -154,10 +155,10 @@ export function RankedBars({ slices }: { slices: Slice[] }) {
   return (
     <ul className="ranked">
       {slices.map((s) => (
-        <li key={s.id} title={`${s.label}: ${formatDuration(s.seconds)}, ${s.pomodoros} pomodoros`}>
+        <li key={s.id} title={`${tr(s.label)}: ${formatDuration(s.seconds)}, ${s.pomodoros} ${tr('Pomodoros')}`}>
           <div className="ranked-label">
             <span className="project-dot" style={{ background: seriesColor(s.colorIndex) }} />
-            <span className="ranked-name">{s.label}</span>
+            <span className="ranked-name">{tr(s.label)}</span>
             <span className="ranked-value">
               {formatDuration(s.seconds)} · {Math.round((s.seconds / total) * 100)}%
             </span>

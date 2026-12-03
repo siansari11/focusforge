@@ -3,9 +3,11 @@
  * Set a time (or pick a preset), see whether it was shown, and optionally
  * add it to Google Calendar or any calendar app (.ics) for alerts on every device.
  */
+import { getDateLocale } from '@shared/dates'
 import { googleCalendarUrl, reminderICS, reminderPresets } from '@shared/features/reminders'
 import type { ISODateTime, Task } from '@shared/types'
 import { Icon } from '../../components/Icon'
+import { tr } from '../i18n'
 
 /** ISO → value for <input type="datetime-local"> (local time, minutes). */
 export function toLocalInput(iso: ISODateTime | null): string {
@@ -16,7 +18,7 @@ export function toLocalInput(iso: ISODateTime | null): string {
 }
 
 export function formatReminder(iso: ISODateTime): string {
-  return new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString(getDateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 function downloadICS(task: Task): void {
@@ -33,7 +35,7 @@ function downloadICS(task: Task): void {
 export function ReminderField({ task, update, label = 'Reminder' }: { task: Task; update: (patch: Partial<Task>) => void; label?: string }) {
   const calUrl = googleCalendarUrl(task)
   return (
-    <div className="detail-section reminder-field">
+    <div className="detail-section reminder-field" data-tour="reminder">
       <div className="detail-label">
         <Icon name="bell" size={13} /> {label}
       </div>
@@ -45,7 +47,7 @@ export function ReminderField({ task, update, label = 'Reminder' }: { task: Task
           onChange={(e) => update({ remindAt: e.target.value ? new Date(e.target.value).toISOString() : null })}
         />
         {task.remindAt && (
-          <button className="icon-btn" aria-label="Remove reminder" onClick={() => update({ remindAt: null })}>
+          <button className="icon-btn" aria-label={tr("Remove reminder")} onClick={() => update({ remindAt: null })}>
             <Icon name="close" size={14} />
           </button>
         )}
@@ -53,23 +55,23 @@ export function ReminderField({ task, update, label = 'Reminder' }: { task: Task
       <div className="chip-row">
         {reminderPresets().map((p) => (
           <button key={p.label} className="chip-btn" onClick={() => update({ remindAt: p.at })}>
-            {p.label}
+            {tr(p.label)}
           </button>
         ))}
       </div>
       {task.remindAt && (
         <>
           <p className="hint">
-            {task.remindedAt ? `✓ Reminder shown ${formatReminder(task.remindedAt)}.` : `In-app reminder on ${formatReminder(task.remindAt)}.`} Calendar alerts also work when the app is closed:
+            {task.remindedAt ? `✓ Reminder shown ${formatReminder(task.remindedAt)}.` : `In-app reminder on ${formatReminder(task.remindAt)}.`}{' '}{tr("Calendar alerts also work when the app is closed:")}
           </p>
           <div className="btn-row">
             {calUrl && (
               <a className="btn small" href={calUrl} target="_blank" rel="noreferrer">
-                <Icon name="calendar" size={14} /> Add to Google Calendar
+                <Icon name="calendar" size={14} />{' '}{tr("Add to Google Calendar")}
               </a>
             )}
             <button className="btn small" onClick={() => downloadICS(task)}>
-              <Icon name="download" size={14} /> Other calendar (.ics)
+              <Icon name="download" size={14} />{' '}{tr("Other calendar (.ics)")}
             </button>
           </div>
         </>

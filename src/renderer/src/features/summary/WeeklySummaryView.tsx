@@ -12,6 +12,7 @@ import { useToday } from '../../lib/hooks'
 import { useApp, useData } from '../../state/store'
 import { ChartCard, RankedBars, Stat, useChartInk } from '../../views/ReportView'
 import { formatReminder } from '../reminders/ReminderField'
+import { tr } from '../i18n'
 
 export function WeeklySummaryView() {
   const data = useData()
@@ -19,7 +20,7 @@ export function WeeklySummaryView() {
   const select = useApp((s) => s.select)
   const ink = useChartInk()
   const [anchor, setAnchor] = useState(today)
-  const w = weeklySummary(data, anchor, today)
+  const w = weeklySummary(data, anchor, today, tr)
   const thisWeek = weekStart(today) === w.start
   const tooltipStyle = { background: ink.surface, border: `1px solid ${ink.grid}`, borderRadius: 8, fontSize: 12 }
   const copyText = (): void => void navigator.clipboard?.writeText(`Week ${formatDay(w.start)} – ${formatDay(w.end)}\n\n${w.text.join('\n')}`)
@@ -28,20 +29,20 @@ export function WeeklySummaryView() {
     <div className="report-view summary-view">
       <header className="view-head">
         <div className="view-title">
-          <h1>Weekly summary</h1>
+          <h1>{tr("Weekly summary")}</h1>
           <span className="view-sub">
             {formatDay(w.start, { day: 'numeric', month: 'short' })} – {formatDay(w.end, { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>
         </div>
         <div className="btn-row week-nav">
-          <button className="btn small" aria-label="Previous week" onClick={() => setAnchor(addDays(w.start, -7))}>
-            ‹ Previous
+          <button className="btn small" aria-label={tr("Previous week")} onClick={() => setAnchor(addDays(w.start, -7))}>
+            {tr("‹ Previous")}
           </button>
           <button className="btn small" disabled={thisWeek} onClick={() => setAnchor(today)}>
-            This week
+            {tr("This week")}
           </button>
-          <button className="btn small" aria-label="Next week" disabled={thisWeek} onClick={() => setAnchor(addDays(w.start, 7))}>
-            Next ›
+          <button className="btn small" aria-label={tr("Next week")} disabled={thisWeek} onClick={() => setAnchor(addDays(w.start, 7))}>
+            {tr("Next ›")}
           </button>
         </div>
       </header>
@@ -49,9 +50,9 @@ export function WeeklySummaryView() {
       <div className="report-scroll">
         <section className="summary-text chart-card wide">
           <div className="summary-text-head">
-            <h2>In short</h2>
-            <button className="btn small" onClick={copyText} title="Copy the written summary">
-              Copy
+            <h2>{tr("In short")}</h2>
+            <button className="btn small" onClick={copyText} title={tr("Copy the written summary")}>
+              {tr("Copy")}
             </button>
           </div>
           <ul>
@@ -62,14 +63,14 @@ export function WeeklySummaryView() {
         </section>
 
         <div className="stat-tiles">
-          <Stat label="Tasks done" value={`${w.completed.length}`} icon="check" />
-          <Stat label="Focus time" value={w.focusMinutes >= 60 ? `${Math.floor(w.focusMinutes / 60)} h ${w.focusMinutes % 60} m` : `${w.focusMinutes} min`} icon="timer" />
-          <Stat label="Pomodoros" value={`${w.pomodoros}`} icon="tomato" />
-          <Stat label="New tasks" value={`${w.added}`} icon="chart" />
+          <Stat label={tr("Tasks done")} value={`${w.completed.length}`} icon="check" />
+          <Stat label={tr("Focus time")} value={w.focusMinutes >= 60 ? `${Math.floor(w.focusMinutes / 60)} h ${w.focusMinutes % 60} m` : `${w.focusMinutes} min`} icon="timer" />
+          <Stat label={tr("Pomodoros")} value={`${w.pomodoros}`} icon="tomato" />
+          <Stat label={tr("New tasks")} value={`${w.added}`} icon="chart" />
         </div>
 
         <div className="chart-grid">
-          <ChartCard title="Tasks finished per day">
+          <ChartCard title={tr("Tasks finished per day")}>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={w.daily} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={ink.grid} />
@@ -81,7 +82,7 @@ export function WeeklySummaryView() {
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="Focus minutes per day">
+          <ChartCard title={tr("Focus minutes per day")}>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={w.daily} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={ink.grid} />
@@ -93,17 +94,17 @@ export function WeeklySummaryView() {
             </ResponsiveContainer>
           </ChartCard>
 
-          <ChartCard title="Time by project">
-            {w.byProject.length ? <RankedBars slices={w.byProject} /> : <p className="hint">No focus time logged.</p>}
+          <ChartCard title={tr("Time by project")}>
+            {w.byProject.length ? <RankedBars slices={w.byProject} /> : <p className="hint">{tr("No focus time logged.")}</p>}
           </ChartCard>
 
-          <ChartCard title="Open tasks by status (now)">
+          <ChartCard title={tr("Open tasks by status (now)")}>
             <ul className="status-bars">
               {w.openByStatus.map((s) => {
                 const max = Math.max(1, ...w.openByStatus.map((x) => x.count))
                 return (
                   <li key={s.status}>
-                    <span className="status-bars-label">{s.label}</span>
+                    <span className="status-bars-label">{tr(s.label)}</span>
                     <span className="status-bars-track">
                       <span className={`status-bars-fill status-${s.status}`} style={{ width: `${(s.count / max) * 100}%` }} />
                     </span>
@@ -114,7 +115,7 @@ export function WeeklySummaryView() {
             </ul>
           </ChartCard>
 
-          <ChartCard title={`Finished this week (${w.completed.length})`}>
+          <ChartCard title={tr('Finished this week ({n})', { n: w.completed.length })}>
             {w.completed.length ? (
               <ul className="summary-list">
                 {w.completed.map((t) => (
@@ -126,11 +127,11 @@ export function WeeklySummaryView() {
                 ))}
               </ul>
             ) : (
-              <p className="hint">Nothing marked done yet.</p>
+              <p className="hint">{tr("Nothing marked done yet.")}</p>
             )}
           </ChartCard>
 
-          <ChartCard title={`Waiting & blocked (${w.waitingOrBlocked.length})`}>
+          <ChartCard title={tr('Waiting & blocked ({n})', { n: w.waitingOrBlocked.length })}>
             {w.waitingOrBlocked.length ? (
               <ul className="summary-list">
                 {w.waitingOrBlocked.map((t) => (
@@ -138,18 +139,18 @@ export function WeeklySummaryView() {
                     <button className="link-btn" onClick={() => select(t.id)}>
                       {t.status === 'blocked' ? '⛔' : '⏳'} {t.title}
                       {t.statusNote && <span className="hint"> – {t.statusNote}</span>}
-                      {t.remindAt && <span className="hint"> · follow up {formatReminder(t.remindAt)}</span>}
+                      {t.remindAt && <span className="hint">{' '}{tr("· follow up")}{' '}{formatReminder(t.remindAt)}</span>}
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="hint">Nothing waiting or blocked.</p>
+              <p className="hint">{tr("Nothing waiting or blocked.")}</p>
             )}
           </ChartCard>
 
           {w.byTopic.length > 0 && (
-            <ChartCard title="Done by topic">
+            <ChartCard title={tr("Done by topic")}>
               <ul className="summary-list">
                 {w.byTopic.map((t) => (
                   <li key={t.title}>

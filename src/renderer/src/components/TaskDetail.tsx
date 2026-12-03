@@ -10,6 +10,7 @@ import { Icon } from './Icon'
 import { ReminderField } from '../features/reminders/ReminderField' // feature: reminders
 import { StatusNoteField, StatusPill } from '../features/statuses/StatusNoteField' // feature: statuses
 import { TopicToggle } from '../features/topics/TopicToggle' // feature: topics
+import { tr } from '../features/i18n'
 
 /** Right-hand panel for editing every field of the selected task. */
 export function TaskDetail() {
@@ -55,24 +56,24 @@ function TaskEditor({ task }: { task: Task }) {
   }
 
   return (
-    <aside className="detail" aria-label="Task details">
+    <aside className="detail" aria-label={tr("Task details")}>
       <header className="detail-head">
         <input
           type="checkbox"
           className="check"
           checked={task.status === 'done'}
-          aria-label="Completed"
+          aria-label={tr("Completed")}
           onChange={() => void dispatch({ type: 'task/toggleComplete', id: task.id })}
         />
         <input
           className="detail-title"
           value={title}
-          aria-label="Title"
+          aria-label={tr("Title")}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => title.trim() && title !== task.title && update({ title: title.trim() })}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
-        <button className="icon-btn" aria-label="Close details" onClick={() => select(null)}>
+        <button className="icon-btn" aria-label={tr("Close details")} onClick={() => select(null)}>
           <Icon name="close" />
         </button>
       </header>
@@ -86,7 +87,7 @@ function TaskEditor({ task }: { task: Task }) {
               navigate('/timer')
             }}
           >
-            <Icon name="play" size={14} /> Start Pomodoro
+            <Icon name="play" size={14} />{' '}{tr("Start Pomodoro")}
           </button>
         )}
 
@@ -99,28 +100,28 @@ function TaskEditor({ task }: { task: Task }) {
 
         <div className="field-grid">
           <label>
-            Status
-            <select value={task.status} onChange={(e) => update({ status: e.target.value as Task['status'] })}>
+            {tr("Status")}
+            <select data-tour="status" value={task.status} onChange={(e) => update({ status: e.target.value as Task['status'] })}>
               {TASK_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
+                  {tr(STATUS_LABELS[s])}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Priority
+            {tr("Priority")}
             <select value={task.priority} onChange={(e) => update({ priority: Number(e.target.value) as Priority })}>
-              <option value={0}>None</option>
-              <option value={1}>Low</option>
-              <option value={2}>Medium</option>
-              <option value={3}>High</option>
+              <option value={0}>{tr("None")}</option>
+              <option value={1}>{tr("Low")}</option>
+              <option value={2}>{tr("Medium")}</option>
+              <option value={3}>{tr("High")}</option>
             </select>
           </label>
           <label>
-            Project
+            {tr("Project")}
             <select value={task.projectId ?? ''} onChange={(e) => update({ projectId: e.target.value || null })}>
-              <option value="">Inbox</option>
+              <option value="">{tr("Inbox")}</option>
               {data.projects
                 .filter((p) => !p.archived)
                 .map((p) => (
@@ -131,10 +132,10 @@ function TaskEditor({ task }: { task: Task }) {
             </select>
           </label>
           <label>
-            Context
+            {tr("Context")}
             <input
               list="contexts"
-              placeholder="@computer"
+              placeholder={tr("@computer")}
               defaultValue={task.context}
               onBlur={(e) => {
                 const v = e.target.value.trim()
@@ -144,26 +145,26 @@ function TaskEditor({ task }: { task: Task }) {
             />
           </label>
           <label>
-            Do on
+            {tr("Do on")}
             <div className="date-with-btn">
               <input type="date" value={task.plannedFor ?? ''} onChange={(e) => update({ plannedFor: e.target.value || null, someday: false })} />
               {task.plannedFor !== today && (
                 <button className="btn small" onClick={() => update({ plannedFor: today, someday: false })}>
-                  Today
+                  {tr("Today")}
                 </button>
               )}
             </div>
           </label>
           <label>
-            Deadline
+            {tr("Deadline")}
             <input type="date" value={task.dueDate ?? ''} onChange={(e) => update({ dueDate: e.target.value || null })} />
           </label>
           <label>
-            Start
+            {tr("Start")}
             <input type="date" value={task.startDate ?? ''} onChange={(e) => update({ startDate: e.target.value || null })} />
           </label>
           <label>
-            Estimated 🍅
+            {tr("Estimated 🍅")}
             <input
               type="number"
               min={0}
@@ -176,15 +177,15 @@ function TaskEditor({ task }: { task: Task }) {
 
         <label className="toggle-row">
           <input type="checkbox" checked={task.someday} onChange={(e) => update({ someday: e.target.checked, plannedFor: e.target.checked ? null : task.plannedFor })} />
-          Someday / maybe
+          {tr("Someday / maybe")}
         </label>
 
         <div className="detail-stats">
           <span>
-            <Icon name="tomato" size={14} /> {task.completedPomodoros} completed
+            <Icon name="tomato" size={14} /> {task.completedPomodoros}{' '}{tr("completed")}
           </span>
           <span>
-            <Icon name="timer" size={14} /> {formatDuration(task.focusSeconds)} focused
+            <Icon name="timer" size={14} /> {formatDuration(task.focusSeconds)}{' '}{tr("focused")}
           </span>
         </div>
 
@@ -194,12 +195,12 @@ function TaskEditor({ task }: { task: Task }) {
         <TopicToggle task={task} update={update} />
 
         <div className="detail-section">
-          <div className="detail-label">Tags</div>
+          <div className="detail-label">{tr("Tags")}</div>
           <div className="tag-edit">
             {task.tagIds.map((id) => {
               const tag = data.tags.find((t) => t.id === id)
               return tag ? (
-                <button key={id} className="chip removable" onClick={() => update({ tagIds: task.tagIds.filter((x) => x !== id) })} title="Remove tag">
+                <button key={id} className="chip removable" onClick={() => update({ tagIds: task.tagIds.filter((x) => x !== id) })} title={tr("Remove tag")}>
                   #{tag.name} <Icon name="close" size={12} />
                 </button>
               ) : null
@@ -207,7 +208,7 @@ function TaskEditor({ task }: { task: Task }) {
             <input
               list="tags"
               className="chip-input"
-              placeholder="+ tag"
+              placeholder={tr("+ tag")}
               value={newTag}
               onChange={(e) => setNewTag(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void addTag()}
@@ -221,18 +222,18 @@ function TaskEditor({ task }: { task: Task }) {
         {(
           <div className="detail-section">
             <div className="detail-label">
-              Sub-tasks {subs.length > 0 && `(${subs.filter((s) => s.status === 'done').length}/${subs.length})`}
+              {tr("Sub-tasks")}{' '}{subs.length > 0 && `(${subs.filter((s) => s.status === 'done').length}/${subs.length})`}
             </div>
             <ul className="subtask-list">
               {subs.map((s) => (
                 <li key={s.id}>
                   <input type="checkbox" className="check" checked={s.status === 'done'} onChange={() => void dispatch({ type: 'task/toggleComplete', id: s.id })} />
-                  <button className={`link-btn subtask-open${s.status === 'done' ? ' done' : ''}`} title="Open sub-task" onClick={() => select(s.id)}>
+                  <button className={`link-btn subtask-open${s.status === 'done' ? ' done' : ''}`} title={tr("Open sub-task")} onClick={() => select(s.id)}>
                     {s.title}
                   </button>
                   <StatusPill status={s.status} />
                   {s.remindAt && !s.remindedAt && <Icon name="bell" size={12} />}
-                  <button className="icon-btn tiny" aria-label="Delete sub-task" onClick={() => void dispatch({ type: 'task/delete', id: s.id })}>
+                  <button className="icon-btn tiny" aria-label={tr("Delete sub-task")} onClick={() => void dispatch({ type: 'task/delete', id: s.id })}>
                     <Icon name="close" size={12} />
                   </button>
                 </li>
@@ -240,7 +241,7 @@ function TaskEditor({ task }: { task: Task }) {
             </ul>
             <input
               className="subtask-input"
-              placeholder="Add a sub-task and press Enter"
+              placeholder={tr("Add a sub-task and press Enter")}
               value={newSub}
               onChange={(e) => setNewSub(e.target.value)}
               onKeyDown={(e) => {
@@ -254,11 +255,11 @@ function TaskEditor({ task }: { task: Task }) {
         )}
 
         <div className="detail-section">
-          <div className="detail-label">Notes</div>
+          <div className="detail-label">{tr("Notes")}</div>
           <textarea
             value={notes}
             rows={5}
-            placeholder="Add notes…"
+            placeholder={tr("Add notes…")}
             onChange={(e) => setNotes(e.target.value)}
             onBlur={() => notes !== task.notes && update({ notes })}
           />
@@ -273,7 +274,7 @@ function TaskEditor({ task }: { task: Task }) {
             }
           }}
         >
-          <Icon name="trash" size={14} /> Delete task
+          <Icon name="trash" size={14} />{' '}{tr("Delete task")}
         </button>
       </div>
 
@@ -299,7 +300,7 @@ function ParentLink({ parentId }: { parentId: string }) {
   if (!parent) return null
   return (
     <button className="link-btn parent-link" onClick={() => select(parent.id)}>
-      ↑ Sub-task of <strong>{parent.title}</strong>
+      {tr("↑ Sub-task of")}{' '}<strong>{parent.title}</strong>
     </button>
   )
 }

@@ -55,5 +55,8 @@ FocusForge was built as a free replacement for *Focus Commit: Pomodoro Timer & T
 | **Weekly summary** | Week tab: written recap, focus per day, time by project, open work by status, finished, waiting and blocked tasks, compared with the week before. |
 | **Web app** | Installable on phone and PC (GitHub Pages), with a privacy note and a choice of storage. See [WEB_APP.md](WEB_APP.md). |
 
+| **German / English** | Switch the whole app (and reminder notifications) in Settings or on the welcome screen. |
+| **Help for beginners** | Friendly hover tips, a 9-step guided tour, and a searchable *How to* tab with short stories, numbered steps, examples and *Show me* pointers, in English and German. |
+
 Where each feature lives in the code, and how to change or remove it: [FEATURE_MAP.md](FEATURE_MAP.md).
 

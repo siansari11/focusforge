@@ -21,6 +21,12 @@ import { SetupWizard } from './views/SetupWizard'
 import { SoundsView } from './views/SoundsView'
 import { TasksView } from './views/TasksView'
 import { PHASE_LABEL, TimerView } from './views/TimerView'
+import { setLanguage, tr } from './features/i18n'
+import { TAB_TIPS } from './features/help/tips' // feature: help
+import { HowToView } from './features/help/HowToView'
+import { SpotlightLayer } from './features/help/Spotlight'
+import { Tips } from './features/help/Tips'
+import { startTour } from './features/help/tour'
 
 const TABS: Array<{ id: Route['view'] | 'tasks'; label: string; icon: IconName; path: string }> = [
   { id: 'tasks', label: 'Tasks', icon: 'list', path: '/list/today' },
@@ -31,6 +37,7 @@ const TABS: Array<{ id: Route['view'] | 'tasks'; label: string; icon: IconName; 
   { id: 'summary', label: 'Week', icon: 'summary', path: '/summary' }, // feature: summary
   { id: 'sounds', label: 'Sounds', icon: 'sound', path: '/sounds' },
   { id: 'achievements', label: 'Achievements', icon: 'trophy', path: '/achievements' },
+  { id: 'help', label: 'How to', icon: 'help', path: '/help' }, // feature: help
   { id: 'settings', label: 'Settings', icon: 'settings', path: '/settings' }
 ]
 
@@ -66,27 +73,41 @@ export function App() {
     ambient.setDucked(onlyFocus && !(timer?.phase === 'focus' && timer.status === 'running'))
   }, [onlyFocus, timer?.phase, timer?.status])
 
+  // feature: help – guided tour once per device, after the welcome/setup screens.
+  const tourDue = !!data && !data.settings.tourCompletedAt && !!data.settings.setupCompletedAt && route.view !== 'setup'
+  useEffect(() => {
+    if (!tourDue) return
+    const id = setTimeout(startTour, 600)
+    return () => clearTimeout(id)
+  }, [tourDue])
+
   if (loadError) return <StartupError message={loadError} />
-  if (!data || !timer) return <div className="loading">Loading…</div>
+  if (!data || !timer) return <div className="loading">{tr("Loading…")}</div>
+
+  // feature: language – everything below re-mounts when the language changes.
+  const lang = data.settings.language ?? 'en'
+  setLanguage(lang)
 
   const activeTab = route.view === 'list' || route.view === 'board' ? 'tasks' : route.view
   // First run on this computer (desktop): walk through setup before anything else.
   const showWizard = route.view === 'setup' || (window.api.host === 'desktop' && !data.settings.setupCompletedAt)
 
   return (
-    <div className="app">
+    <div className="app" key={lang}>
       <Sidebar route={route} />
       <div className="main">
-        <nav className="topnav" aria-label="Sections">
+        <nav className="topnav" aria-label={tr("Sections")}>
           {TABS.map((t) => (
             <button
               key={t.id}
               className={activeTab === t.id ? 'tab on' : 'tab'}
+              data-tour={`tab-${t.id}`}
+              data-tip={TAB_TIPS[t.id] ? tr(TAB_TIPS[t.id]) : undefined}
               aria-current={activeTab === t.id ? 'page' : undefined}
               onClick={() => navigate(t.id === 'tasks' ? lastTasksPath.current : t.path)}
             >
               <Icon name={t.icon} size={18} />
-              <span>{t.label}</span>
+              <span>{tr(t.label)}</span>
             </button>
           ))}
           <MiniTimer />
@@ -105,6 +126,8 @@ export function App() {
             <WeeklySummaryView />
           ) : route.view === 'topics' ? (
             <TopicsView />
+          ) : route.view === 'help' ? (
+            <HowToView />
           ) : route.view === 'sounds' ? (
             <SoundsView />
           ) : route.view === 'achievements' ? (
@@ -115,6 +138,9 @@ export function App() {
         </main>
       </div>
       <TaskDetail />
+      {/* feature: help */}
+      <Tips />
+      <SpotlightLayer />
       {window.api.host === 'web' && !data.settings.setupCompletedAt && route.view !== 'setup' && <WebWelcome />}
       {showWizard && <SetupWizard key={route.view === 'setup' ? (route.step ?? '') : 'first-run'} initialStep={route.view === 'setup' ? route.step : null} />}
     </div>
@@ -126,14 +152,13 @@ function StartupError({ message }: { message: string }) {
   return (
     <div className="startup-error" role="alert">
       <Icon name="tomato" size={36} />
-      <h1>FocusForge couldn&apos;t start properly</h1>
+      <h1>{tr("FocusForge couldn't start properly")}</h1>
       <p>{message}</p>
       <p className="hint">
-        Usually this means an older copy of FocusForge is still running in the background. Quit it from the tray icon (🍅 near the clock → Quit), then open FocusForge
-        again. Your data is safe.
+        {tr("Usually this means an older copy of FocusForge is still running in the background. Quit it from the tray icon (🍅 near the clock → Quit), then open FocusForge again. Your data is safe.")}
       </p>
       <button className="btn primary" onClick={() => location.reload()}>
-        Try again
+        {tr("Try again")}
       </button>
     </div>
   )
@@ -146,7 +171,7 @@ function MiniTimer() {
   const task = useApp((s) => s.data?.tasks.find((t) => t.id === timer.taskId))
   if (timer.status === 'idle') return null
   return (
-    <button className={`mini-timer phase-${timer.phase}`} onClick={() => navigate('/timer')} title={task ? `${PHASE_LABEL[timer.phase]}: ${task.title}` : PHASE_LABEL[timer.phase]}>
+    <button className={`mini-timer phase-${timer.phase}`} onClick={() => navigate('/timer')} title={task ? `${tr(PHASE_LABEL[timer.phase])}: ${task.title}` : tr(PHASE_LABEL[timer.phase])}>
       <Icon name={timer.status === 'running' ? 'timer' : 'pause'} size={15} />
       <span className="mini-time">{formatClock(remaining)}</span>
       {task && <span className="mini-task">{task.title}</span>}

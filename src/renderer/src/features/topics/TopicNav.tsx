@@ -4,6 +4,7 @@ import type { ListKey } from '@shared/selectors'
 import { Icon } from '../../components/Icon'
 import { listPath, navigate } from '../../lib/router'
 import { useData } from '../../state/store'
+import { tr } from '../i18n'
 
 export function TopicNav({ current }: { current: ListKey | undefined }) {
   const data = useData()
@@ -12,7 +13,7 @@ export function TopicNav({ current }: { current: ListKey | undefined }) {
   return (
     <>
       <button className="nav-heading nav-heading-btn" onClick={() => navigate('/topics')}>
-        Topics
+        {tr("Topics")}
       </button>
       <ul className="nav-list topic-nav">
         {list.map((t) => {
@@ -21,7 +22,7 @@ export function TopicNav({ current }: { current: ListKey | undefined }) {
           const active = current?.kind === 'topic' && current.topicId === t.id
           return (
             <li key={t.id}>
-              <button className={active ? 'nav-item active' : 'nav-item'} onClick={() => navigate(listPath({ kind: 'topic', topicId: t.id }, 'board'))} title={`${t.title} — ${done}/${items.length} done`}>
+              <button className={active ? 'nav-item active' : 'nav-item'} onClick={() => navigate(listPath({ kind: 'topic', topicId: t.id }, 'board'))} title={`${t.title} — ${done}/${items.length} ${tr('done')}`}>
                 <Icon name="layers" size={16} />
                 <span className="nav-label">{t.title}</span>
                 <span className="nav-count">

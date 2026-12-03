@@ -19,6 +19,7 @@ import { parseQuickAdd } from '../components/QuickAdd'
 import { useApplyTheme, useRemaining, useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { dispatch, timerCommand, useApp } from '../state/store'
+import { setLanguage, tr } from '../features/i18n'
 
 const PHASE_SHORT = { focus: 'Focus', shortBreak: 'Break', longBreak: 'Long break' } as const
 
@@ -28,6 +29,7 @@ export function Widget({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const loadError = useApp((s) => s.loadError)
   const today = useToday()
   const remaining = useRemaining(timer)
+  if (data) setLanguage(data.settings.language ?? 'en') // feature: language
   const [open, setOpen] = useState(defaultOpen)
   const rootRef = useRef<HTMLDivElement>(null)
   useApplyTheme(data?.settings.theme)
@@ -64,7 +66,7 @@ export function Widget({ defaultOpen = false }: { defaultOpen?: boolean }) {
   if (loadError)
     return (
       <div ref={rootRef} className="widget">
-        <div className="widget-empty">FocusForge couldn&apos;t start: {loadError}. Quit it from the tray and open it again.</div>
+        <div className="widget-empty">{tr("FocusForge couldn't start:")}{' '}{loadError}{tr(". Quit it from the tray and open it again.")}</div>
       </div>
     )
   if (!data || !timer) return <div ref={rootRef} className="widget" />
@@ -78,7 +80,7 @@ export function Widget({ defaultOpen = false }: { defaultOpen?: boolean }) {
   return (
     <div ref={rootRef} className={`widget phase-${timer.phase}${open ? ' open' : ''}`}>
       <div className="widget-bar">
-        <span className="widget-grip" title="Drag to move">
+        <span className="widget-grip" title={tr("Drag to move")}>
           <Icon name="grip" size={14} />
         </span>
 
@@ -88,44 +90,44 @@ export function Widget({ defaultOpen = false }: { defaultOpen?: boolean }) {
           aria-expanded={open}
           aria-haspopup="listbox"
           onClick={() => setOpen(!open)}
-          title={current ? current.title : "Today's tasks"}
+          title={current ? current.title : tr("Today's tasks")}
         >
           <Icon name="tomato" size={16} className="widget-tomato" />
           <span className="widget-task-title">
-            {timer.phase !== 'focus' && timer.status !== 'idle' ? PHASE_SHORT[timer.phase] : current ? current.title : `Today · ${tasks.length} task${tasks.length === 1 ? '' : 's'}`}
+            {timer.phase !== 'focus' && timer.status !== 'idle' ? tr(PHASE_SHORT[timer.phase]) : current ? current.title : `${tr('Today')} · ${tasks.length} ${tr(tasks.length === 1 ? 'task' : 'tasks')}`}
           </span>
           <Icon name="chevronDown" size={14} className="widget-caret" />
         </button>
 
-        <span className="widget-clock" title={`${PHASE_SHORT[timer.phase]}${timer.status === 'paused' ? ' (paused)' : ''}`}>
+        <span className="widget-clock" title={`${tr(PHASE_SHORT[timer.phase])}${timer.status === 'paused' ? ` (${tr('paused')})` : ''}`}>
           <MiniRing fraction={fraction} />
           <span className={timer.status === 'idle' ? 'widget-time idle' : 'widget-time'}>{formatClock(remaining)}</span>
         </span>
 
-        <button className="widget-btn primary" aria-label={running ? 'Pause' : 'Start'} title={running ? 'Pause' : 'Start'} onClick={() => void timerCommand({ type: 'toggle' })}>
+        <button className="widget-btn primary" aria-label={running ? tr("Pause") : tr("Start")} title={running ? tr("Pause") : tr("Start")} onClick={() => void timerCommand({ type: 'toggle' })}>
           <Icon name={running ? 'pause' : 'play'} size={14} />
         </button>
-        <button className="widget-btn" aria-label="Skip to next interval" title="Skip" onClick={() => void timerCommand({ type: 'skip' })}>
+        <button className="widget-btn" aria-label={tr("Skip to next interval")} title={tr("Skip")} onClick={() => void timerCommand({ type: 'skip' })}>
           <Icon name="skip" size={13} />
         </button>
-        <button className="widget-btn" aria-label="Open FocusForge" title="Open full app" onClick={() => window.api.openMain()}>
+        <button className="widget-btn" aria-label={tr("Open FocusForge")} title={tr("Open full app")} onClick={() => window.api.openMain()}>
           <Icon name="external" size={14} />
         </button>
-        <button className="widget-btn" aria-label="Hide widget" title="Hide (Ctrl+Alt+F to bring back)" onClick={() => window.api.toggleWidget()}>
+        <button className="widget-btn" aria-label={tr("Hide widget")} title={tr("Hide (Ctrl+Alt+F to bring back)")} onClick={() => window.api.toggleWidget()}>
           <Icon name="close" size={14} />
         </button>
       </div>
 
       {open && (
-        <div className="widget-panel" role="listbox" aria-label="Today's tasks">
+        <div className="widget-panel" role="listbox" aria-label={tr("Today's tasks")}>
           <div className="widget-panel-head">
-            <span>Today</span>
+            <span>{tr("Today")}</span>
             <span className="widget-goal">
               {done} / {data.settings.dailyGoalPomodoros} 🍅
             </span>
           </div>
           <ul className="widget-list">
-            {tasks.length === 0 && <li className="widget-empty">Nothing planned for today.</li>}
+            {tasks.length === 0 && <li className="widget-empty">{tr("Nothing planned for today.")}</li>}
             {tasks.map((t) => (
               <WidgetTaskRow key={t.id} task={t} active={timer.taskId === t.id} running={running && timer.taskId === t.id && timer.phase === 'focus'} colorIndex={data.projects.find((p) => p.id === t.projectId)?.colorIndex} />
             ))}
@@ -142,7 +144,7 @@ function WidgetTaskRow({ task, active, running, colorIndex }: { task: Task; acti
     <li className={active ? 'widget-row active' : 'widget-row'} role="option" aria-selected={active}>
       <input type="checkbox" className="check" aria-label={`Complete ${task.title}`} checked={false} onChange={() => void dispatch({ type: 'task/toggleComplete', id: task.id })} />
       {colorIndex !== undefined ? <span className="project-dot" style={{ background: seriesColor(colorIndex) }} /> : <span className="project-dot inbox" />}
-      <button className="widget-row-title" onClick={() => void timerCommand({ type: 'selectTask', taskId: task.id })} title="Select without starting">
+      <button className="widget-row-title" onClick={() => void timerCommand({ type: 'selectTask', taskId: task.id })} title={tr("Select without starting")}>
         {task.title}
       </button>
       <span className="widget-row-pomo">
@@ -151,7 +153,7 @@ function WidgetTaskRow({ task, active, running, colorIndex }: { task: Task; acti
       <button
         className={running ? 'widget-btn primary running' : 'widget-btn primary'}
         aria-label={running ? `Pause ${task.title}` : `Start Pomodoro for ${task.title}`}
-        title={running ? 'Pause' : 'Start Pomodoro'}
+        title={running ? tr("Pause") : tr("Start Pomodoro")}
         onClick={() => void timerCommand({ type: 'toggle', taskId: task.id })}
       >
         <Icon name={running ? 'pause' : 'play'} size={12} />
@@ -167,7 +169,7 @@ function WidgetQuickAdd({ today }: { today: string }) {
       <Icon name="plus" size={14} />
       <input
         value={text}
-        placeholder="Add a task for today"
+        placeholder={tr("Add a task for today")}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={async (e) => {
           if (e.key === 'Enter' && text.trim()) {

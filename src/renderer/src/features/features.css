@@ -84,3 +84,62 @@
   .board-toolbar, .lane-head { padding-left: 12px; padding-right: 12px; }
   .week-nav { margin: 0; }
 }
+
+/* --- language ------------------------------------------------------------ */
+.lang-switch { display: flex; width: max-content; margin: 0 auto 4px; }
+
+/* --- help: tips ---------------------------------------------------------- */
+.tip-bubble { position: fixed; z-index: 1000; transform: translateX(-50%); max-width: 260px; padding: 8px 11px; border-radius: 10px; background: #26262b; color: #fff; font-size: 13px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); pointer-events: none; animation: tip-in 0.12s ease-out; }
+.tip-bubble.above { transform: translate(-50%, -100%); }
+[data-theme='dark'] .tip-bubble { background: #f1f1f3; color: #1a1a1d; }
+@keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* --- help: spotlight / tour --------------------------------------------- */
+.spot-layer { position: fixed; inset: 0; z-index: 900; }
+.spot-dim { position: absolute; inset: 0; background: rgba(15, 15, 20, 0.55); }
+.spot-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(15, 15, 20, 0.55), 0 0 0 3px var(--accent); transition: all 0.25s ease; pointer-events: none; }
+.spot-card { position: absolute; background: var(--surface); color: var(--text); border-radius: 14px; padding: 18px 20px 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
+.spot-card.centred { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); }
+.spot-card h2 { font-size: 18px; margin: 2px 0 8px; }
+.spot-card p { margin: 0 0 14px; font-size: 15px; line-height: 1.55; color: var(--text-2); }
+.spot-count { font-size: 12px; color: var(--text-3); min-height: 14px; }
+.spot-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.spot-skip { margin-right: auto; font-size: 13px; color: var(--text-3); }
+
+/* --- help: How-to page --------------------------------------------------- */
+.howto-view .report-scroll { max-width: 860px; width: 100%; margin: 0 auto; }
+.howto-hero { padding: 24px 0 8px; text-align: center; }
+.howto-hero h1 { font-size: 26px; margin: 0 0 8px; }
+.howto-hero > p { color: var(--text-2); font-size: 15.5px; line-height: 1.55; max-width: 620px; margin: 0 auto 16px; }
+.howto-search { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto 12px; padding: 4px 14px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); color: var(--text-3); }
+.howto-search:focus-within { border-color: var(--accent); }
+.howto-search input { flex: 1; border: 0 !important; background: transparent !important; font-size: 17px; padding: 10px 0 !important; box-shadow: none !important; }
+.howto-cats { justify-content: center; margin-bottom: 12px; }
+.chip-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.howto-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; font-size: 14px; color: var(--text-2); }
+.howto-h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); margin: 26px 0 10px; }
+.guide-list { display: grid; gap: 10px; }
+.guide { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.guide.open { border-color: var(--accent); }
+.guide-head { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; font-size: 16px; color: var(--text); }
+.guide-head:hover { background: var(--surface-2); }
+.guide-emoji { font-size: 24px; line-height: 1; }
+.guide-title { flex: 1; font-weight: 600; }
+.guide-body { padding: 2px 20px 18px 54px; font-size: 15.5px; line-height: 1.6; }
+.guide-story { margin: 0 0 10px; color: var(--text); }
+.guide-body h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); margin: 16px 0 8px; }
+.guide-steps { counter-reset: step; list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.guide-steps li { counter-increment: step; display: flex; gap: 12px; align-items: flex-start; }
+.guide-steps li::before { content: counter(step); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+.guide-example { background: var(--surface-2); border-left: 4px solid #22a06b; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+.guide-example strong { font-size: 13px; color: var(--text-2); }
+.guide-example p { margin: 4px 0 0; }
+.concept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-bottom: 30px; }
+.concept { display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.concept-emoji { font-size: 24px; line-height: 1.2; }
+.concept p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+
+@media (max-width: 720px) {
+  .guide-body { padding: 2px 16px 16px; }
+  .howto-hero h1 { font-size: 22px; }
+}
