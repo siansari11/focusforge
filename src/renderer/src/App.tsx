@@ -13,7 +13,10 @@ import { AchievementsView } from './views/AchievementsView'
 import { ProgressView } from './views/ProgressView'
 import { ReportView } from './views/ReportView'
 import { SettingsView } from './views/SettingsView'
+import './features/features.css'
 import { WebWelcome } from './views/WebWelcome'
+import { WeeklySummaryView } from './features/summary/WeeklySummaryView' // feature: summary
+import { TopicsView } from './features/topics/TopicsView' // feature: topics
 import { SetupWizard } from './views/SetupWizard'
 import { SoundsView } from './views/SoundsView'
 import { TasksView } from './views/TasksView'
@@ -22,8 +25,10 @@ import { PHASE_LABEL, TimerView } from './views/TimerView'
 const TABS: Array<{ id: Route['view'] | 'tasks'; label: string; icon: IconName; path: string }> = [
   { id: 'tasks', label: 'Tasks', icon: 'list', path: '/list/today' },
   { id: 'timer', label: 'Timer', icon: 'timer', path: '/timer' },
+  { id: 'topics', label: 'Topics', icon: 'layers', path: '/topics' }, // feature: topics
   { id: 'progress', label: 'Progress', icon: 'progress', path: '/progress' },
   { id: 'report', label: 'Report', icon: 'chart', path: '/report' },
+  { id: 'summary', label: 'Week', icon: 'summary', path: '/summary' }, // feature: summary
   { id: 'sounds', label: 'Sounds', icon: 'sound', path: '/sounds' },
   { id: 'achievements', label: 'Achievements', icon: 'trophy', path: '/achievements' },
   { id: 'settings', label: 'Settings', icon: 'settings', path: '/settings' }
@@ -96,6 +101,10 @@ export function App() {
             <ProgressView />
           ) : route.view === 'report' ? (
             <ReportView />
+          ) : route.view === 'summary' ? (
+            <WeeklySummaryView />
+          ) : route.view === 'topics' ? (
+            <TopicsView />
           ) : route.view === 'sounds' ? (
             <SoundsView />
           ) : route.view === 'achievements' ? (

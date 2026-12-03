@@ -14,6 +14,7 @@
  *   3. on browser start-up / worker wake-up, leftover edits are pushed first.
  */
 import { emptyData } from '@shared/defaults'
+import { fireDueReminders } from '@shared/features/reminders'
 import { AppStore } from '@shared/host/appStore'
 import type { CloudStatus } from '@shared/ipc'
 import { migrate } from '@shared/migrations'
@@ -26,6 +27,8 @@ import { PORT_NAME, type BroadcastEvent, type MethodName, type Methods, type Req
 const K = { data: 'ff:data', timer: 'ff:timer', sync: 'ff:sync', signedIn: 'ff:signedIn' } as const
 const ALARM_PHASE = 'ff-phase-end'
 const ALARM_SYNC = 'ff-sync'
+/** feature: reminders */
+const ALARM_REMINDERS = 'ff-reminders'
 const PULL_THROTTLE_MS = 60_000
 
 const ports = new Set<chrome.runtime.Port>()
@@ -138,6 +141,7 @@ async function ensureSyncAlarm(engine: SyncEngine): Promise<void> {
   let alarm = await chrome.alarms.get(ALARM_SYNC)
   if (!alarm) {
     await chrome.alarms.create(ALARM_SYNC, { periodInMinutes: SYNC_INTERVAL_MS / 60_000 })
+    await chrome.alarms.create(ALARM_REMINDERS, { periodInMinutes: 1 })
     alarm = await chrome.alarms.get(ALARM_SYNC)
   }
   engine.setNextSyncAt(alarm ? new Date(alarm.scheduledTime) : null)
@@ -220,6 +224,8 @@ chrome.runtime.onConnect.addListener((port) => {
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   const h = await host()
   if (alarm.name === ALARM_PHASE) h.timer.tick()
+  if (alarm.name === ALARM_REMINDERS)
+    fireDueReminders(h.store, (t, msg) => chrome.notifications.create(`ff-reminder-${t.id}`, { type: 'basic', iconUrl: 'icons/icon.png', title: msg.title, message: msg.body }))
   if (alarm.name === ALARM_SYNC) {
     await h.engine.syncIfDirty()
     h.engine.setNextSyncAt(new Date(Date.now() + SYNC_INTERVAL_MS))

@@ -1,26 +1,57 @@
 import { useState } from 'react'
 import { formatDay } from '@shared/dates'
 import { isOverdue, type ListKey } from '@shared/selectors'
-import { STATUS_LABELS, TASK_STATUSES, type Task, type TaskStatus } from '@shared/types'
+import type { NewTask } from '@shared/actions'
+import { BOARD_STATUSES, STATUS_LABELS, type Task, type TaskStatus } from '@shared/types'
+import { StatusPill } from '../features/statuses/StatusNoteField'
 import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { dispatch, timerCommand, useApp, useData } from '../state/store'
 import { Icon } from './Icon'
 import { QuickAdd } from './QuickAdd'
 
-/** Kanban board: To Do → Next Action → Doing → Done, with drag & drop. */
-export function KanbanBoard({ tasks, list }: { tasks: Task[]; list: ListKey }) {
+/** Kanban board: one column per status (To Do → … → Done), with drag & drop. */
+/**
+ * Moving a card in from another lane (feature: topics/board): `of(task)` says
+ * which lane a task is in; if it differs from `key`, `patch` is applied.
+ */
+export interface LaneAccept {
+  key: string
+  of: (t: Task) => string
+  patch: Partial<Task>
+}
+
+export function KanbanBoard({
+  tasks,
+  list,
+  statuses = BOARD_STATUSES,
+  extra,
+  accept
+}: {
+  tasks: Task[]
+  list: ListKey
+  statuses?: readonly TaskStatus[]
+  extra?: Partial<NewTask>
+  accept?: LaneAccept
+}) {
   const today = useToday()
+  const data = useData()
   const [dragId, setDragId] = useState<string | null>(null)
   const [over, setOver] = useState<{ status: TaskStatus; beforeId: string | null } | null>(null)
 
-  const columns = TASK_STATUSES.map((status) => ({
+  const columns = statuses.map((status) => ({
     status,
     tasks: tasks.filter((t) => t.status === status).sort((a, b) => a.order - b.order)
   }))
 
-  const drop = (status: TaskStatus, beforeId: string | null): void => {
-    if (dragId) void dispatch({ type: 'task/move', id: dragId, status, beforeId })
+  const drop = (e: React.DragEvent, status: TaskStatus, beforeId: string | null): void => {
+    // The id comes from dataTransfer so cards can also be dropped in from another lane.
+    const id = dragId ?? e.dataTransfer.getData('text/plain')
+    if (id) {
+      const task = data.tasks.find((t) => t.id === id)
+      if (task && accept && accept.of(task) !== accept.key) void dispatch({ type: 'task/update', id, patch: accept.patch })
+      void dispatch({ type: 'task/move', id, status, beforeId })
+    }
     setDragId(null)
     setOver(null)
   }
@@ -38,7 +69,7 @@ export function KanbanBoard({ tasks, list }: { tasks: Task[]; list: ListKey }) {
           }}
           onDrop={(e) => {
             e.preventDefault()
-            drop(col.status, over?.status === col.status ? over.beforeId : null)
+            drop(e, col.status, over?.status === col.status ? over.beforeId : null)
           }}
         >
           <header className="kanban-head">
@@ -57,7 +88,7 @@ export function KanbanBoard({ tasks, list }: { tasks: Task[]; list: ListKey }) {
                 onDrop={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
-                  drop(col.status, t.id)
+                  drop(e, col.status, t.id)
                 }}
               >
                 {over?.beforeId === t.id && dragId !== t.id && <div className="drop-marker" />}
@@ -65,19 +96,20 @@ export function KanbanBoard({ tasks, list }: { tasks: Task[]; list: ListKey }) {
               </div>
             ))}
           </div>
-          <QuickAdd list={list} today={today} status={col.status} placeholder="Add new task" compact />
+          <QuickAdd list={list} today={today} status={col.status} placeholder="Add new task" compact extra={extra} />
         </section>
       ))}
     </div>
   )
 }
 
-function KanbanCard({ task, today, dragging, onDragStart, onDragEnd }: { task: Task; today: string; dragging: boolean; onDragStart: () => void; onDragEnd: () => void }) {
+export function KanbanCard({ task, today, dragging, onDragStart, onDragEnd }: { task: Task; today: string; dragging: boolean; onDragStart: () => void; onDragEnd: () => void }) {
   const data = useData()
   const timer = useApp((s) => s.timer)
   const select = useApp((s) => s.select)
   const project = task.projectId ? data.projects.find((p) => p.id === task.projectId) : undefined
   const subs = data.tasks.filter((s) => s.parentId === task.id)
+  const parent = task.parentId ? data.tasks.find((p) => p.id === task.parentId) : undefined
   const running = timer?.taskId === task.id && timer.status === 'running' && timer.phase === 'focus'
   return (
     <article
@@ -106,6 +138,7 @@ function KanbanCard({ task, today, dragging, onDragStart, onDragEnd }: { task: T
         )}
         <span className="kanban-title">{task.title}</span>
       </div>
+      {parent && <div className="kanban-parent">↳ {parent.title}</div>}
       <div className="kanban-meta">
         {project && (
           <span className="meta-project">
@@ -122,6 +155,12 @@ function KanbanCard({ task, today, dragging, onDragStart, onDragEnd }: { task: T
           <Icon name="tomato" size={13} />
           {task.completedPomodoros}/{task.estimatedPomodoros}
         </span>
+        <StatusPill status={task.status} />
+        {task.remindAt && !task.remindedAt && (
+          <span className="meta-muted" title="Reminder set">
+            <Icon name="bell" size={12} />
+          </span>
+        )}
         {task.dueDate && <span className={isOverdue(task, today) ? 'meta-due overdue' : 'meta-due'}>{formatDay(task.dueDate)}</span>}
       </div>
     </article>

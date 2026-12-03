@@ -1,0 +1,187 @@
+/**
+ * Feature: board views (Jira-style).
+ *
+ *   Group by:  none | topic | project
+ *   Layout:    lanes   – a row per group, each with the status columns
+ *              columns – one column per group; status shown on each card
+ *   Sub-tasks as cards: every sub-task gets its own card
+ *
+ * The choices are remembered per device. Remove the feature by rendering the
+ * plain `KanbanBoard` again in TasksView and deleting this folder.
+ */
+import { useState } from 'react'
+import type { NewTask } from '@shared/actions'
+import { groupTasks, topicOf, withSubtasks, type BoardGroup, type BoardGroupBy, type BoardLayout } from '@shared/features/topics'
+import type { ListKey } from '@shared/selectors'
+import { BOARD_STATUSES, STATUS_LABELS, TASK_STATUSES, type AppData, type Task, type TaskStatus } from '@shared/types'
+import { KanbanBoard, KanbanCard, type LaneAccept } from '../../components/KanbanBoard'
+import { QuickAdd } from '../../components/QuickAdd'
+import { useToday } from '../../lib/hooks'
+import { seriesColor } from '../../lib/palette'
+import { dispatch, useData } from '../../state/store'
+import { useLocalPref } from './prefs'
+
+/** Always-visible columns; Waiting/Blocked/In Review appear when used (or when "All statuses" is on). */
+const CORE: readonly TaskStatus[] = ['todo', 'next', 'doing', 'done']
+
+export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
+  const data = useData()
+  const [groupBy, setGroupBy] = useLocalPref<BoardGroupBy>('board.groupBy', 'none')
+  const [layout, setLayout] = useLocalPref<BoardLayout>('board.layout', 'swimlanes')
+  const [subCards, setSubCards] = useLocalPref<boolean>('board.subtaskCards', true)
+  const [allStatuses, setAllStatuses] = useLocalPref<boolean>('board.allStatuses', false)
+
+  const cards = expand(data, tasks, groupBy, subCards)
+  const statuses = allStatuses ? BOARD_STATUSES : BOARD_STATUSES.filter((s) => CORE.includes(s) || cards.some((t) => t.status === s))
+  const groups = groupTasks(data, cards, groupBy)
+
+  return (
+    <div className="board-view">
+      <div className="board-toolbar" role="toolbar" aria-label="Board options">
+        <label>
+          Group by
+          <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as BoardGroupBy)}>
+            <option value="none">Nothing</option>
+            <option value="topic">Topic</option>
+            <option value="project">Project</option>
+          </select>
+        </label>
+        {groupBy !== 'none' && (
+          <div className="segmented small" role="tablist" aria-label="Layout">
+            <button role="tab" aria-selected={layout === 'swimlanes'} className={layout === 'swimlanes' ? 'on' : ''} onClick={() => setLayout('swimlanes')}>
+              Lanes × status
+            </button>
+            <button role="tab" aria-selected={layout === 'columns'} className={layout === 'columns' ? 'on' : ''} onClick={() => setLayout('columns')}>
+              {groupBy === 'topic' ? 'Topic' : 'Project'} columns
+            </button>
+          </div>
+        )}
+        <label className="inline-check">
+          <input type="checkbox" checked={subCards} onChange={(e) => setSubCards(e.target.checked)} /> Sub-tasks as cards
+        </label>
+        <label className="inline-check">
+          <input type="checkbox" checked={allStatuses} onChange={(e) => setAllStatuses(e.target.checked)} /> All statuses
+        </label>
+      </div>
+
+      {groupBy === 'none' ? (
+        <KanbanBoard tasks={cards} list={list} statuses={statuses} />
+      ) : layout === 'swimlanes' ? (
+        <div className="lanes">
+          {groups.map((g) => (
+            <section key={g.id || 'none'} className="lane" aria-label={g.title}>
+              <LaneHeader group={g} />
+              <KanbanBoard tasks={g.tasks} list={list} statuses={statuses} extra={laneDefaults(groupBy, g)} accept={laneAccept(data, groupBy, g)} />
+            </section>
+          ))}
+          {groups.length === 0 && <p className="empty">Nothing here yet.</p>}
+        </div>
+      ) : (
+        <GroupColumns groups={groups} groupBy={groupBy} list={list} />
+      )}
+      {groupBy === 'topic' && !data.tasks.some((t) => t.isTopic) && (
+        <p className="hint board-hint">Tip: open a task and tick “Topic” to give it its own lane with all its sub-tasks.</p>
+      )}
+    </div>
+  )
+}
+
+/** Which tasks become cards. */
+function expand(data: AppData, tasks: Task[], groupBy: BoardGroupBy, subCards: boolean): Task[] {
+  if (subCards) return withSubtasks(data, tasks)
+  if (groupBy !== 'topic') return tasks
+  // Topic lanes always show the topic's direct items (and those of nested topics).
+  const out = [...tasks]
+  const seen = new Set(out.map((t) => t.id))
+  for (let i = 0; i < out.length; i++) {
+    if (!out[i].isTopic) continue
+    for (const c of data.tasks.filter((t) => t.parentId === out[i].id)) if (!seen.has(c.id)) (seen.add(c.id), out.push(c))
+  }
+  return out
+}
+
+function laneDefaults(groupBy: BoardGroupBy, g: BoardGroup): Partial<NewTask> | undefined {
+  if (groupBy === 'topic') return g.topic ? { parentId: g.topic.id, projectId: g.topic.projectId } : undefined
+  if (groupBy === 'project') return { projectId: g.id || null }
+  return undefined
+}
+
+function laneAccept(data: AppData, groupBy: BoardGroupBy, g: BoardGroup): LaneAccept | undefined {
+  if (groupBy === 'topic') return { key: g.id, of: (t) => topicOf(data, t)?.id ?? '', patch: { parentId: g.topic?.id ?? null } }
+  if (groupBy === 'project') return { key: g.id, of: (t) => t.projectId ?? '', patch: { projectId: g.id || null } }
+  return undefined
+}
+
+function LaneHeader({ group }: { group: BoardGroup }) {
+  const done = group.tasks.filter((t) => t.status === 'done').length
+  const total = group.tasks.filter((t) => t.status !== 'cancelled').length
+  const pct = total ? Math.round((done / total) * 100) : 0
+  return (
+    <header className="lane-head">
+      {group.colorIndex !== null && <span className="project-dot" style={{ background: seriesColor(group.colorIndex) }} />}
+      <h2>{group.title}</h2>
+      <span className="nav-count">
+        {done}/{total} done
+      </span>
+      <div className="bar small lane-bar">
+        <div className="bar-fill" style={{ width: `${pct}%` }} />
+      </div>
+    </header>
+  )
+}
+
+/** One column per topic/project; drop a card on a column to move it there. */
+function GroupColumns({ groups, groupBy, list }: { groups: BoardGroup[]; groupBy: BoardGroupBy; list: ListKey }) {
+  const data = useData()
+  const today = useToday()
+  const [over, setOver] = useState<string | null>(null)
+  return (
+    <div className="kanban group-columns">
+      {groups.map((g) => {
+        const accept = laneAccept(data, groupBy, g)
+        const sorted = [...g.tasks].sort((a, b) => TASK_STATUSES.indexOf(a.status) - TASK_STATUSES.indexOf(b.status) || a.order - b.order)
+        return (
+          <section
+            key={g.id || 'none'}
+            className={`kanban-col${over === g.id ? ' drag-over' : ''}`}
+            aria-label={g.title}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setOver(g.id)
+            }}
+            onDragLeave={() => setOver(null)}
+            onDrop={(e) => {
+              e.preventDefault()
+              setOver(null)
+              const id = e.dataTransfer.getData('text/plain')
+              const task = data.tasks.find((t) => t.id === id)
+              if (task && accept && accept.of(task) !== accept.key) void dispatch({ type: 'task/update', id, patch: accept.patch })
+            }}
+          >
+            <LaneHeader group={g} />
+            <div className="kanban-cards">
+              {sorted.map((t) => (
+                <div key={t.id} className="group-card">
+                  <KanbanCard task={t} today={today} dragging={false} onDragStart={() => undefined} onDragEnd={() => undefined} />
+                  <select
+                    className="card-status"
+                    aria-label={`Status of ${t.title}`}
+                    value={t.status}
+                    onChange={(e) => void dispatch({ type: 'task/update', id: t.id, patch: { status: e.target.value as TaskStatus } })}
+                  >
+                    {TASK_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <QuickAdd list={list} today={today} placeholder="Add new task" compact extra={laneDefaults(groupBy, g)} />
+          </section>
+        )
+      })}
+    </div>
+  )
+}

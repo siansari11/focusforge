@@ -1,0 +1,45 @@
+# Feature map
+
+Each optional feature lives in its own files:
+
+- `src/shared/features/<name>.ts`: logic (pure functions, unit-tested in `tests/features.test.ts`)
+- `src/renderer/src/features/<name>/`: screens
+- `src/renderer/src/features/features.css`: styles, one labelled block per feature
+
+The few places where a feature plugs into core code carry a comment saying `feature: <name>`. To find every place a feature touches, run:
+
+```
+grep -rn "feature: reminders" src
+```
+
+To **remove** a feature, delete its files and those marked lines. To **change** one, start from its files below.
+
+| Feature | Logic | Screens | Hook points (`feature: …`) |
+|---|---|---|---|
+| **Workflow statuses**: Waiting, Blocked, In Review, Cancelled | `TASK_STATUSES`, `CLOSED_STATUSES`, `BOARD_STATUSES` in `src/shared/types.ts`; `isClosed` in `selectors.ts` | `features/statuses/StatusNoteField.tsx` (note + follow-up, `StatusPill`) | `TaskDetail.tsx`, `TaskRow.tsx`, `KanbanBoard.tsx`, Sidebar "Waiting & blocked", `QuickAdd.tsx` |
+| **Reminders & follow-ups** | `src/shared/features/reminders.ts` | `features/reminders/ReminderField.tsx` | `actions.ts` (re-arm), `selectors.ts` (Reminders list), desktop `src/main/index.ts`, extension `background.ts`, web `src/web/webApi.ts`, Sidebar "Reminders" |
+| **Topics & independent sub-tasks** | `src/shared/features/topics.ts` | `features/topics/` (`TopicToggle`, `TopicNav`, `TopicsView` = Topics tab) | `TaskDetail.tsx` (sub-tasks open in their own panel at any level), `selectors.ts` (`topic` list), `router.ts`, `App.tsx`, Sidebar |
+| **Board views**: group by topic/project, lanes or columns, sub-tasks as cards | `groupTasks`, `withSubtasks` in `topics.ts` | `features/board/BoardView.tsx`, `prefs.ts` | `TasksView.tsx` (renders `BoardView`), `KanbanBoard.tsx` (`statuses`, `extra`, `accept` props) |
+| **Weekly summary** | `src/shared/features/weeklySummary.ts` | `features/summary/WeeklySummaryView.tsx` (Week tab) | `App.tsx`, `router.ts`; reuses chart helpers exported from `views/ReportView.tsx` |
+| **Web app** (PWA) | `src/web/webApi.ts` | `views/WebWelcome.tsx` | see `docs/WEB_APP.md` |
+
+## Data fields added to `Task`
+
+| Field | Feature | Default |
+|---|---|---|
+| `isTopic` | topics | `false` |
+| `statusNote` | statuses | `''` |
+| `remindAt`, `remindedAt` | reminders | `null` |
+
+Defaults are set in `makeTask` (`src/shared/defaults.ts`), so older data files and older app versions load without a migration.
+
+## Reminders on each platform
+
+| Where | How it reminds you |
+|---|---|
+| Desktop app | System notification while the app runs (it lives in the tray) |
+| Chrome extension | Chrome notification, checked every minute in the background |
+| Web app / phone | Notification while the app is open. Missed reminders show the next time you open it. |
+| Any device, app closed | **Add to Google Calendar** or **.ics** button in the reminder section. Your calendar app then alerts you. No extra Google permission is needed. |
+
+A reminder fires once. It is stamped `remindedAt`, so other devices don't repeat it after sync. Changing the time arms it again.

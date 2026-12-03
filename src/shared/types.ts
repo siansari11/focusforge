@@ -15,16 +15,31 @@ export type ID = string
 export type ISODate = string
 export type ISODateTime = string
 
-/** Kanban columns. The order here is the board order. */
-export const TASK_STATUSES = ['todo', 'next', 'doing', 'done'] as const
+/**
+ * Task statuses. The order here is the board order.
+ * `done` and `cancelled` are "closed" (see `CLOSED_STATUSES`): hidden from
+ * active lists and shown in the Logbook. Statuses after `doing` were added by
+ * the "workflow statuses" feature – see docs/FEATURE_MAP.md.
+ */
+export const TASK_STATUSES = ['todo', 'next', 'doing', 'waiting', 'blocked', 'review', 'done', 'cancelled'] as const
 export type TaskStatus = (typeof TASK_STATUSES)[number]
 
 export const STATUS_LABELS: Record<TaskStatus, string> = {
   todo: 'To Do',
   next: 'Next Action',
   doing: 'Doing',
-  done: 'Done'
+  waiting: 'Waiting',
+  blocked: 'Blocked',
+  review: 'In Review',
+  done: 'Done',
+  cancelled: 'Cancelled'
 }
+
+/** Statuses that end a task. Only `done` counts as completed in stats. */
+export const CLOSED_STATUSES: readonly TaskStatus[] = ['done', 'cancelled']
+
+/** Board columns (cancelled tasks are left off the board; find them in the Logbook). */
+export const BOARD_STATUSES: readonly TaskStatus[] = TASK_STATUSES.filter((s) => s !== 'cancelled')
 
 /** 0 = none, 1 = low, 2 = medium, 3 = high */
 export type Priority = 0 | 1 | 2 | 3
@@ -57,6 +72,14 @@ export interface Task {
   /** Total focused seconds logged against this task (incl. partial sessions). */
   focusSeconds: number
   completedAt: ISODateTime | null
+  /** Feature "topics": marks this task as a topic that groups its sub-tasks (board lanes, Topics page). */
+  isTopic: boolean
+  /** Feature "workflow statuses": who/what it is waiting on or blocked by. */
+  statusNote: string
+  /** Feature "reminders": when to remind (also used for follow-ups on Waiting tasks). */
+  remindAt: ISODateTime | null
+  /** Set once the reminder has been shown, so it fires only once across devices. */
+  remindedAt: ISODateTime | null
   createdAt: ISODateTime
   updatedAt: ISODateTime
   /** Sort key inside a list / Kanban column (ascending). */

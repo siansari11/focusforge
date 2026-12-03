@@ -5,14 +5,17 @@ import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { listPath, navigate, type Route } from '../lib/router'
 import { dispatch, useData } from '../state/store'
+import { TopicNav } from '../features/topics/TopicNav'
 import { Icon, type IconName } from './Icon'
 
-const SMART_LISTS: Array<{ kind: 'inbox' | 'today' | 'upcoming' | 'all' | 'someday' | 'logbook'; label: string; icon: IconName }> = [
+const SMART_LISTS: Array<{ kind: 'inbox' | 'today' | 'upcoming' | 'all' | 'someday' | 'logbook' | 'waiting' | 'reminders'; label: string; icon: IconName }> = [
   { kind: 'inbox', label: 'Inbox', icon: 'inbox' },
   { kind: 'today', label: 'Today', icon: 'today' },
   { kind: 'upcoming', label: 'Upcoming', icon: 'upcoming' },
   { kind: 'all', label: 'All', icon: 'all' },
   { kind: 'someday', label: 'Someday', icon: 'someday' },
+  { kind: 'waiting', label: 'Waiting & blocked', icon: 'hourglass' }, // feature: statuses
+  { kind: 'reminders', label: 'Reminders', icon: 'bell' }, // feature: reminders
   { kind: 'logbook', label: 'Logbook', icon: 'logbook' }
 ]
 
@@ -119,6 +122,9 @@ export function Sidebar({ route }: { route: Route }) {
           </li>
         ) : null}
       </ul>
+
+      {/* feature: topics */}
+      <TopicNav current={current} />
 
       {(data.tags.length > 0 || contexts.length > 0) && (
         <>

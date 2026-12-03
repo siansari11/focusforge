@@ -19,7 +19,7 @@ const PRESETS: Array<{ id: RangePreset; label: string }> = [
   { id: 'all', label: 'All time' }
 ]
 
-function useChartInk(): { grid: string; axis: string; text: string; bar: string; surface: string } {
+export function useChartInk(): { grid: string; axis: string; text: string; bar: string; surface: string } {
   const theme = useApplyTheme(useData().settings.theme)
   return theme === 'dark'
     ? { grid: '#303030', axis: '#474747', text: '#9c9c9c', bar: '#338ced', surface: '#232326' }
@@ -124,7 +124,7 @@ export function ReportView() {
   )
 }
 
-function Stat({ label, value, icon }: { label: string; value: string; icon: 'timer' | 'tomato' | 'check' | 'chart' | 'today' }) {
+export function Stat({ label, value, icon }: { label: string; value: string; icon: 'timer' | 'tomato' | 'check' | 'chart' | 'today' }) {
   return (
     <div className="stat-tile">
       <div className="stat-label">
@@ -135,7 +135,7 @@ function Stat({ label, value, icon }: { label: string; value: string; icon: 'tim
   )
 }
 
-function ChartCard({ title, wide, children }: { title: string; wide?: boolean; children: React.ReactNode }) {
+export function ChartCard({ title, wide, children }: { title: string; wide?: boolean; children: React.ReactNode }) {
   return (
     <section className={wide ? 'chart-card wide' : 'chart-card'}>
       <h2>{title}</h2>
@@ -148,7 +148,7 @@ function ChartCard({ title, wide, children }: { title: string; wide?: boolean; c
  * Ranked horizontal bars with direct labels – easier to compare than a pie,
  * and every value is readable without hovering.
  */
-function RankedBars({ slices }: { slices: Slice[] }) {
+export function RankedBars({ slices }: { slices: Slice[] }) {
   const max = Math.max(1, ...slices.map((s) => s.seconds))
   const total = slices.reduce((n, s) => n + s.seconds, 0)
   return (

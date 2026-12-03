@@ -1,0 +1,86 @@
+/*
+ * Styles for the feature folders (statuses, reminders, topics, board, summary).
+ * Each block is labelled; delete a block together with its feature.
+ */
+
+/* --- board: any number of status columns ------------------------------- */
+.kanban { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); }
+.board-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.board-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 0 24px 12px; font-size: 13px; color: var(--text-2); }
+.board-toolbar label { display: inline-flex; align-items: center; gap: 6px; }
+.board-toolbar select { padding: 4px 8px; }
+.board-hint { padding: 0 24px 16px; }
+.lanes { flex: 1; overflow: auto; padding-bottom: 24px; }
+.lane { margin-bottom: 18px; }
+.lane .kanban { overflow: visible; padding-bottom: 0; }
+.lane-head { display: flex; align-items: center; gap: 10px; padding: 6px 24px 8px; position: sticky; left: 0; }
+.lane-head h2 { font-size: 15px; margin: 0; }
+.lane-bar { width: 120px; }
+.group-columns .lane-head { padding: 2px 4px 10px; flex-wrap: wrap; }
+.group-columns .lane-bar { width: 100%; }
+.group-card { display: flex; flex-direction: column; gap: 4px; }
+.card-status { align-self: flex-end; font-size: 12px; padding: 2px 6px; }
+.kanban-parent { font-size: 12px; color: var(--text-3); margin: -2px 0 4px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- statuses ------------------------------------------------------------ */
+.status-pill { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 600; line-height: 1.5; background: var(--surface-3); color: var(--text-2); }
+.status-pill.status-doing { background: #e3f0ff; color: #1d5fb0; }
+.status-pill.status-waiting { background: #fff3d6; color: #8a5a00; }
+.status-pill.status-blocked { background: #fde2e2; color: #b0282a; }
+.status-pill.status-review { background: #ece4ff; color: #5b3bb5; }
+.status-pill.status-cancelled { background: var(--surface-3); color: var(--text-3); text-decoration: line-through; }
+[data-theme='dark'] .status-pill.status-doing { background: #1d3550; color: #9cc8ff; }
+[data-theme='dark'] .status-pill.status-waiting { background: #4a3a12; color: #ffd57a; }
+[data-theme='dark'] .status-pill.status-blocked { background: #4f1f20; color: #ff9c9c; }
+[data-theme='dark'] .status-pill.status-review { background: #352a55; color: #c9b6ff; }
+.status-extra { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--border); }
+.status-extra.status-waiting { border-left-color: #e0a100; }
+.status-extra.status-blocked { border-left-color: var(--danger); }
+.status-extra.status-review { border-left-color: #7b5cd6; }
+.status-extra label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.status-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.status-bars li { display: grid; grid-template-columns: 90px 1fr 28px; align-items: center; gap: 8px; font-size: 13px; }
+.status-bars-track { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.status-bars-fill { display: block; height: 100%; border-radius: 99px; background: var(--focus-ring); }
+.status-bars-fill.status-waiting { background: #e0a100; }
+.status-bars-fill.status-blocked { background: var(--danger); }
+.status-bars-fill.status-review { background: #7b5cd6; }
+.status-bars-n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* --- reminders ----------------------------------------------------------- */
+.reminder-row { display: flex; align-items: center; gap: 6px; }
+.reminder-row input { flex: 1; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { padding: 3px 9px; border-radius: 99px; font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
+.chip-btn:hover { color: var(--text); border-color: var(--accent); }
+.detail-label { display: flex; align-items: center; gap: 5px; }
+
+/* --- topics -------------------------------------------------------------- */
+.topic-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.inline-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.parent-link { font-size: 13px; color: var(--text-2); }
+.subtask-open { flex: 1; }
+.subtask-open.done { text-decoration: line-through; color: var(--text-3); }
+.topic-chip { background: var(--accent-soft) !important; color: var(--accent) !important; font-weight: 600; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.topic-card { display: flex; flex-direction: column; gap: 8px; }
+.topic-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.topic-card h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); margin: 6px 0 0; }
+.topic-card details summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
+.topic-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.topic-items li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.new-topic { display: flex; gap: 8px; max-width: 420px; margin-top: 8px; }
+.new-topic input { flex: 1; }
+
+/* --- weekly summary ------------------------------------------------------ */
+.week-nav { margin: 0 0 0 auto; }
+.summary-text { margin: 4px 0 16px; }
+.summary-text-head { display: flex; align-items: center; justify-content: space-between; }
+.summary-text ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; }
+.summary-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; max-height: 260px; overflow-y: auto; }
+
+@media (max-width: 720px) {
+  .kanban { grid-auto-columns: minmax(240px, 82vw); }
+  .board-toolbar, .lane-head { padding-left: 12px; padding-right: 12px; }
+  .week-nav { margin: 0; }
+}

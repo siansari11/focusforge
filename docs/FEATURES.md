@@ -20,7 +20,7 @@ FocusForge was built as a free replacement for *Focus Commit: Pomodoro Timer & T
 | Today / Upcoming / All / Someday / Logbook | ✅ Plus Inbox | Sidebar |
 | GTD: context, priority, deadline | ✅ `@context`, `!priority`, deadline, Someday/Maybe | Detail panel, quick add |
 | List view / Kanban view toggle | ✅ For every list, project, tag and context | Tasks header |
-| Kanban: To Do / Next Action / Doing / Done | ✅ Drag and drop | Kanban |
+| Kanban: To Do / Next Action / Doing / Done | ✅ Drag and drop, plus Waiting, Blocked, In Review and Cancelled | Kanban |
 | "Completed: x / y intervals" for today | ✅ | Tasks header, widget |
 | Report: distribution by task (minutes) | ✅ Ranked bars with % share | Report |
 | Report: distribution by task (intervals) | ✅ Pomodoro counts shown per task | Report (hover), Progress table |
@@ -48,3 +48,12 @@ FocusForge was built as a free replacement for *Focus Commit: Pomodoro Timer & T
 | Exports | JSON backup and restore, CSV, iCalendar. |
 | Dark mode | Light, dark or system. |
 | Open source and offline | No account, no telemetry. |
+| **Workflow statuses** | Waiting, Blocked, In Review and Cancelled, with a "waiting on / blocked by" note and a *Waiting & blocked* list. |
+| **Reminders and follow-ups** | Per-task reminder with quick picks and a *Reminders* list. Waiting tasks get a follow-up date. Notifications on desktop, in the extension and in the web app, plus one-tap *Add to Google Calendar* / `.ics`. |
+| **Topics** | Mark any task as a topic. Sub-tasks at any level open in their own panel and show as their own cards. Topics tab: what's on today per topic. |
+| **Jira-style boards** | Group by topic or project, as swimlanes × status columns or one column per topic/project. |
+| **Weekly summary** | Week tab: written recap, focus per day, time by project, open work by status, finished, waiting and blocked tasks, compared with the week before. |
+| **Web app** | Installable on phone and PC (GitHub Pages), with a privacy note and a choice of storage. See [WEB_APP.md](WEB_APP.md). |
+
+Where each feature lives in the code, and how to change or remove it: [FEATURE_MAP.md](FEATURE_MAP.md).
+

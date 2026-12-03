@@ -4,7 +4,7 @@ import { projectProgress } from '@shared/progress'
 import type { Project } from '@shared/types'
 import { groupByDay, pomodorosOnDay, tasksForBoard, tasksForList, type ListKey } from '@shared/selectors'
 import { Icon } from '../components/Icon'
-import { KanbanBoard } from '../components/KanbanBoard'
+import { BoardView } from '../features/board/BoardView' // feature: board
 import { QuickAdd } from '../components/QuickAdd'
 import { TaskRow } from '../components/TaskRow'
 import { useToday } from '../lib/hooks'
@@ -18,7 +18,9 @@ const TITLES: Record<string, string> = {
   upcoming: 'Upcoming',
   all: 'All tasks',
   someday: 'Someday',
-  logbook: 'Logbook'
+  logbook: 'Logbook',
+  waiting: 'Waiting & blocked', // feature: statuses
+  reminders: 'Reminders' // feature: reminders
 }
 
 export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board' }) {
@@ -33,8 +35,9 @@ export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board
   if (list.kind === 'tag') title = `#${data.tags.find((t) => t.id === list.tagId)?.name ?? 'tag'}`
   if (list.kind === 'context') title = list.context
   if (list.kind === 'search') title = `Search: “${list.query}”`
+  if (list.kind === 'topic') title = data.tasks.find((t) => t.id === list.topicId)?.title ?? 'Topic' // feature: topics
 
-  const canAdd = list.kind !== 'logbook' && list.kind !== 'search'
+  const canAdd = list.kind !== 'logbook' && list.kind !== 'search' && list.kind !== 'reminders'
 
   return (
     <div className="tasks-view">
@@ -65,7 +68,7 @@ export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board
       {project && <ProjectHeader projectId={project.id} />}
 
       {mode === 'board' ? (
-        <KanbanBoard tasks={tasksForBoard(data, list, today)} list={list} />
+        <BoardView tasks={tasksForBoard(data, list, today)} list={list} />
       ) : (
         <div className="list-scroll">
           {canAdd && <QuickAdd list={list} today={today} />}

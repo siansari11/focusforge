@@ -33,6 +33,11 @@ const ICONS = {
   board: 'M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v13h-4z',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  // feature: reminders / statuses / topics / summary
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  hourglass: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  summary: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
   widget: 'M3 4h18v5H3zM7 6.5h6M17 6.5h.01',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',

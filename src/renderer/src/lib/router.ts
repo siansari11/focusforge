@@ -4,18 +4,18 @@
  * Routes:
  *   /list/<list>[/<arg>]   task list (inbox|today|upcoming|all|someday|logbook|project|tag|context|search)
  *   /board/<list>[/<arg>]  Kanban board of the same scope
- *   /timer /progress /report /sounds /achievements /settings
+ *   /timer /progress /report /sounds /achievements /settings /summary /topics
  *   /setup[/<step>]        first-run setup wizard (desktop)
  */
 import { useSyncExternalStore } from 'react'
 import type { ListKey } from '@shared/selectors'
 
-export type PageView = 'timer' | 'progress' | 'report' | 'sounds' | 'achievements' | 'settings'
+export type PageView = 'timer' | 'progress' | 'report' | 'sounds' | 'achievements' | 'settings' | 'summary' | 'topics'
 export type Route = { view: 'list' | 'board'; list: ListKey } | { view: PageView } | { view: 'setup'; step: string | null }
 
 const DEFAULT = '/list/today'
-const PAGES: PageView[] = ['timer', 'progress', 'report', 'sounds', 'achievements', 'settings']
-const SIMPLE_LISTS = ['inbox', 'today', 'upcoming', 'all', 'someday', 'logbook'] as const
+const PAGES: PageView[] = ['timer', 'progress', 'report', 'sounds', 'achievements', 'settings', 'summary', 'topics']
+const SIMPLE_LISTS = ['inbox', 'today', 'upcoming', 'all', 'someday', 'logbook', 'reminders', 'waiting'] as const
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '') || DEFAULT
@@ -27,6 +27,7 @@ export function parseRoute(hash: string): Route {
     else if (kind === 'tag') list = { kind: 'tag', tagId: arg }
     else if (kind === 'context') list = { kind: 'context', context: arg }
     else if (kind === 'search') list = { kind: 'search', query: arg }
+    else if (kind === 'topic') list = { kind: 'topic', topicId: arg }
     else if ((SIMPLE_LISTS as readonly string[]).includes(kind)) list = { kind: kind as (typeof SIMPLE_LISTS)[number] }
     else list = { kind: 'today' }
     return { view, list }
@@ -47,6 +48,8 @@ export function listPath(list: ListKey, view: 'list' | 'board' = 'list'): string
       return `${base}/${encodeURIComponent(list.context)}`
     case 'search':
       return `${base}/${encodeURIComponent(list.query)}`
+    case 'topic':
+      return `${base}/${list.topicId}`
     default:
       return base
   }

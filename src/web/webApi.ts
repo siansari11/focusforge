@@ -12,6 +12,7 @@
  * the browser needs a click, sync pauses until the next "Sync now" / sign-in.
  */
 import { emptyData } from '@shared/defaults'
+import { fireDueReminders, REMINDER_CHECK_MS } from '@shared/features/reminders'
 import { toCSV, toICS, toJSON } from '@shared/exporters'
 import { AppStore } from '@shared/host/appStore'
 import type { CloudStatus, ExportFormat, FocusForgeApi, SyncProviderInfo } from '@shared/ipc'
@@ -209,6 +210,16 @@ export function createWebApi(): FocusForgeApi {
     }
   })
   setInterval(() => timer.tick(), 1000)
+
+  // feature: reminders – notify while the app is open (and on next open for missed ones).
+  const showReminder = (title: string, body: string, tag: string): void => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    const opts = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag }
+    void navigator.serviceWorker?.getRegistration().then((reg) => (reg ? void reg.showNotification(title, opts) : void new Notification(title, opts)))
+  }
+  const checkReminders = (): void => void fireDueReminders(store, (t, msg) => showReminder(msg.title, msg.body, `ff-reminder-${t.id}`))
+  setTimeout(checkReminders, 2000)
+  setInterval(checkReminders, REMINDER_CHECK_MS)
 
   const configured = CLIENT_ID.endsWith('.apps.googleusercontent.com')
   const setupHint = configured ? null : 'Sync is not set up for this web app yet. See docs/WEB_APP.md (add a "Web application" OAuth client and set FOCUSFORGE_GOOGLE_WEB_CLIENT_ID).'

@@ -4,7 +4,9 @@
  * and the widget call these with the latest snapshot.
  */
 import { addDays } from './dates'
-import type { AppData, ID, ISODate, Task } from './types'
+import { reminderTasks } from './features/reminders'
+import { descendantsOf } from './features/topics'
+import { CLOSED_STATUSES, type AppData, type ID, type ISODate, type Task } from './types'
 
 /** Every list a user can open from the sidebar. */
 export type ListKey =
@@ -18,18 +20,24 @@ export type ListKey =
   | { kind: 'tag'; tagId: ID }
   | { kind: 'context'; context: string }
   | { kind: 'search'; query: string }
+  // feature: reminders / statuses / topics
+  | { kind: 'reminders' }
+  | { kind: 'waiting' }
+  | { kind: 'topic'; topicId: ID }
 
 export const isDone = (t: Task): boolean => t.status === 'done'
+/** Done or cancelled – no longer active. */
+export const isClosed = (t: Task): boolean => CLOSED_STATUSES.includes(t.status)
 export const isTopLevel = (t: Task): boolean => t.parentId === null
 
 /** A task belongs on Today if planned for/due by today and not parked. */
 export function isForToday(t: Task, today: ISODate): boolean {
-  if (isDone(t) || t.someday) return false
+  if (isClosed(t) || t.someday) return false
   return (t.plannedFor !== null && t.plannedFor <= today) || (t.dueDate !== null && t.dueDate <= today) || t.status === 'doing'
 }
 
 export function isOverdue(t: Task, today: ISODate): boolean {
-  return !isDone(t) && t.dueDate !== null && t.dueDate < today
+  return !isClosed(t) && t.dueDate !== null && t.dueDate < today
 }
 
 function byOrder(a: Task, b: Task): number {
@@ -41,7 +49,7 @@ function byOrder(a: Task, b: Task): number {
  * (see {@link subtasksOf}), except in Search where every match is returned.
  */
 export function tasksForList(data: AppData, key: ListKey, today: ISODate): Task[] {
-  const live = data.tasks.filter((t) => !isDone(t))
+  const live = data.tasks.filter((t) => !isClosed(t))
   const top = live.filter(isTopLevel)
   switch (key.kind) {
     case 'inbox':
@@ -58,19 +66,30 @@ export function tasksForList(data: AppData, key: ListKey, today: ISODate): Task[
       return top.filter((t) => t.someday).sort(byOrder)
     case 'logbook':
       return data.tasks
-        .filter((t) => isDone(t) && isTopLevel(t))
-        .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+        .filter((t) => isClosed(t) && isTopLevel(t))
+        .sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
     case 'project':
       // Projects show finished tasks too (at the bottom) so progress is visible.
       return data.tasks
         .filter((t) => t.projectId === key.projectId && isTopLevel(t))
-        .sort((a, b) => Number(isDone(a)) - Number(isDone(b)) || byOrder(a, b))
+        .sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)) || byOrder(a, b))
     case 'tag':
       return live.filter((t) => t.tagIds.includes(key.tagId)).sort(byOrder)
     case 'context':
       return live.filter((t) => t.context.toLowerCase() === key.context.toLowerCase()).sort(byOrder)
     case 'search':
       return searchTasks(data, key.query)
+    // feature: reminders
+    case 'reminders':
+      return reminderTasks(data)
+    // feature: workflow statuses
+    case 'waiting':
+      return live.filter((t) => t.status === 'waiting' || t.status === 'blocked' || t.status === 'review').sort((a, b) => (a.remindAt ?? '9').localeCompare(b.remindAt ?? '9') || byOrder(a, b))
+    // feature: topics – the topic's sub-tasks (all levels) are listed as their own rows
+    case 'topic':
+      return descendantsOf(data, key.topicId)
+        .filter((t) => t.parentId === key.topicId)
+        .sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)) || byOrder(a, b))
   }
 }
 
@@ -82,6 +101,7 @@ export function tasksForList(data: AppData, key: ListKey, today: ISODate): Task[
 export function tasksForBoard(data: AppData, key: ListKey, today: ISODate): Task[] {
   const open = tasksForList(data, key.kind === 'logbook' ? { kind: 'all' } : key, today)
   if (key.kind === 'project' || key.kind === 'search') return open
+  if (key.kind === 'topic' || key.kind === 'reminders' || key.kind === 'waiting') return open
   const doneToday = (t: Task): boolean => isDone(t) && isTopLevel(t) && t.completedAt !== null && localDay(t.completedAt) === today
   const finished = data.tasks.filter((t) => {
     if (!isDone(t) || !isTopLevel(t)) return false
@@ -145,7 +165,10 @@ export function listCounts(data: AppData, today: ISODate): Record<string, number
     inbox: tasksForList(data, { kind: 'inbox' }, today).length,
     today: tasksForList(data, { kind: 'today' }, today).length,
     upcoming: tasksForList(data, { kind: 'upcoming' }, today).length,
-    someday: tasksForList(data, { kind: 'someday' }, today).length
+    someday: tasksForList(data, { kind: 'someday' }, today).length,
+    // feature: statuses / reminders
+    waiting: tasksForList(data, { kind: 'waiting' }, today).length,
+    reminders: data.tasks.filter((t) => t.remindAt !== null && t.remindedAt === null && !isClosed(t)).length
   }
 }
 

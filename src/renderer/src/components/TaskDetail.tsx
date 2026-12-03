@@ -7,6 +7,9 @@ import { useToday } from '../lib/hooks'
 import { navigate } from '../lib/router'
 import { dispatch, timerCommand, useApp, useData } from '../state/store'
 import { Icon } from './Icon'
+import { ReminderField } from '../features/reminders/ReminderField' // feature: reminders
+import { StatusNoteField, StatusPill } from '../features/statuses/StatusNoteField' // feature: statuses
+import { TopicToggle } from '../features/topics/TopicToggle' // feature: topics
 
 /** Right-hand panel for editing every field of the selected task. */
 export function TaskDetail() {
@@ -75,7 +78,7 @@ function TaskEditor({ task }: { task: Task }) {
       </header>
 
       <div className="detail-body">
-        {task.parentId === null && task.status !== 'done' && (
+        {task.status !== 'done' && task.status !== 'cancelled' && !task.isTopic && (
           <button
             className="btn primary block"
             onClick={() => {
@@ -185,6 +188,11 @@ function TaskEditor({ task }: { task: Task }) {
           </span>
         </div>
 
+        {/* feature: statuses / reminders / topics */}
+        <StatusNoteField task={task} update={update} />
+        {!['waiting', 'blocked', 'review'].includes(task.status) && <ReminderField task={task} update={update} />}
+        <TopicToggle task={task} update={update} />
+
         <div className="detail-section">
           <div className="detail-label">Tags</div>
           <div className="tag-edit">
@@ -208,7 +216,9 @@ function TaskEditor({ task }: { task: Task }) {
           </div>
         </div>
 
-        {task.parentId === null && (
+        {/* feature: topics – sub-tasks are full tasks: any level can have its own sub-tasks, and each opens in its own panel. */}
+        {task.parentId !== null && <ParentLink parentId={task.parentId} />}
+        {(
           <div className="detail-section">
             <div className="detail-label">
               Sub-tasks {subs.length > 0 && `(${subs.filter((s) => s.status === 'done').length}/${subs.length})`}
@@ -217,7 +227,11 @@ function TaskEditor({ task }: { task: Task }) {
               {subs.map((s) => (
                 <li key={s.id}>
                   <input type="checkbox" className="check" checked={s.status === 'done'} onChange={() => void dispatch({ type: 'task/toggleComplete', id: s.id })} />
-                  <span className={s.status === 'done' ? 'done' : ''}>{s.title}</span>
+                  <button className={`link-btn subtask-open${s.status === 'done' ? ' done' : ''}`} title="Open sub-task" onClick={() => select(s.id)}>
+                    {s.title}
+                  </button>
+                  <StatusPill status={s.status} />
+                  {s.remindAt && !s.remindedAt && <Icon name="bell" size={12} />}
                   <button className="icon-btn tiny" aria-label="Delete sub-task" onClick={() => void dispatch({ type: 'task/delete', id: s.id })}>
                     <Icon name="close" size={12} />
                   </button>
@@ -274,5 +288,18 @@ function TaskEditor({ task }: { task: Task }) {
         ))}
       </datalist>
     </aside>
+  )
+}
+
+/** feature: topics – jump back up from a sub-task. */
+function ParentLink({ parentId }: { parentId: string }) {
+  const data = useData()
+  const select = useApp((s) => s.select)
+  const parent = data.tasks.find((t) => t.id === parentId)
+  if (!parent) return null
+  return (
+    <button className="link-btn parent-link" onClick={() => select(parent.id)}>
+      ↑ Sub-task of <strong>{parent.title}</strong>
+    </button>
   )
 }

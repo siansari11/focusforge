@@ -18,6 +18,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { todayISO } from '@shared/dates'
 import { buildDemoData } from '@shared/demo'
+import { fireDueReminders, REMINDER_CHECK_MS } from '@shared/features/reminders'
 import { IPC } from '@shared/ipc'
 import type { AppData, PhaseCompletedEvent, Settings } from '@shared/types'
 import { registerIpc } from './ipcHandlers'
@@ -139,6 +140,14 @@ async function bootstrap(): Promise<void> {
     all().forEach((w) => w.webContents.send(IPC.phaseCompleted, e))
     notify(store.get(), e)
   })
+
+  // feature: reminders – desktop notification for due reminders / follow-ups.
+  const checkReminders = (): void =>
+    void fireDueReminders(store, (_t, msg) => {
+      if (Notification.isSupported()) new Notification({ title: msg.title, body: msg.body }).show()
+    })
+  checkReminders()
+  setInterval(checkReminders, REMINDER_CHECK_MS)
 
   registerIpc(store, timer, windows, cloud, extension)
 

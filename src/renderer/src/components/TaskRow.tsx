@@ -6,6 +6,8 @@ import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { dispatch, timerCommand, useApp, useData } from '../state/store'
 import { Icon } from './Icon'
+import { formatReminder } from '../features/reminders/ReminderField' // feature: reminders
+import { StatusPill } from '../features/statuses/StatusNoteField' // feature: statuses
 
 /** Checkbox + play button + title + metadata – used by every task list. */
 export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; showProject?: boolean; depth?: number }) {
@@ -72,6 +74,14 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
         )}
         <span className="task-title">{task.title}</span>
         <span className="task-meta">
+          {/* feature: statuses / reminders / topics */}
+          {task.isTopic && <span className="meta-chip topic-chip">Topic</span>}
+          <StatusPill status={task.status} />
+          {task.remindAt && !task.remindedAt && (
+            <span className="meta-muted" title={`Reminder: ${formatReminder(task.remindAt)}`}>
+              <Icon name="bell" size={12} /> {formatReminder(task.remindAt)}
+            </span>
+          )}
           {task.priority > 0 && <Icon name="flag" size={14} className={`prio prio-${task.priority}`} title={`Priority ${task.priority}`} />}
           {task.context && <span className="meta-chip">{task.context}</span>}
           {task.tagIds.map((id) => {

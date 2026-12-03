@@ -24,6 +24,11 @@ export function defaultsForList(list: ListKey, today: string): Partial<NewTask> 
       return { context: list.context }
     case 'upcoming':
       return { plannedFor: today }
+    // feature: topics / statuses
+    case 'topic':
+      return { parentId: list.topicId }
+    case 'waiting':
+      return { status: 'waiting' }
     default:
       return {}
   }
@@ -51,19 +56,22 @@ export function QuickAdd({
   today,
   status,
   placeholder = 'Add a task…  (@context #tag !priority ~pomodoros)',
-  compact = false
+  compact = false,
+  extra
 }: {
   list: ListKey
   today: string
   status?: TaskStatus
   placeholder?: string
   compact?: boolean
+  /** Extra defaults, e.g. the topic/project of a board lane. */
+  extra?: Partial<NewTask>
 }) {
   const [text, setText] = useState('')
   const submit = async (): Promise<void> => {
     if (!text.trim()) return
     const parsed = await parseQuickAdd(text)
-    const defaults = defaultsForList(list, today)
+    const defaults = { ...defaultsForList(list, today), ...extra }
     await dispatch({
       type: 'task/add',
       task: { ...defaults, ...parsed, tagIds: [...(defaults.tagIds ?? []), ...(parsed.tagIds ?? [])], ...(status ? { status } : {}) }

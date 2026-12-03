@@ -62,6 +62,8 @@ export function reduce(data: AppData, action: Action, ctx: ReduceContext): Reduc
           // Keep status and completion timestamp consistent.
           if (action.patch.status === 'done' && !t.completedAt) next.completedAt = ctx.now
           if (action.patch.status && action.patch.status !== 'done') next.completedAt = null
+          // feature: reminders – a new reminder time fires again.
+          if ('remindAt' in action.patch && action.patch.remindAt !== t.remindAt && !('remindedAt' in action.patch)) next.remindedAt = null
           return next
         })
       }
