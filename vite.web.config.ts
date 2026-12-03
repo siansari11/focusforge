@@ -13,7 +13,10 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 const root = __dirname
-const clientId = process.env.FOCUSFORGE_GOOGLE_WEB_CLIENT_ID ?? ''
+// "FocusForge Web" OAuth client (project My-Personal-Projects, origin https://siansari11.github.io).
+// Client ids are public by design; override with FOCUSFORGE_GOOGLE_WEB_CLIENT_ID for a fork.
+const DEFAULT_WEB_CLIENT_ID = '315205021394-r7rn00c0gg1n3p96ka85kk1cqckktp92.apps.googleusercontent.com'
+const clientId = process.env.FOCUSFORGE_GOOGLE_WEB_CLIENT_ID || DEFAULT_WEB_CLIENT_ID
 
 export default defineConfig({
   root: resolve(root, 'src/web'),

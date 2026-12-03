@@ -28,9 +28,8 @@ Use the **same Google Cloud project** as your desktop and extension clients. Dri
 2. Application type: **Web application**.
 3. **Authorized JavaScript origins:** `https://<your-github-user>.github.io` (add `http://localhost:5173` too if you want sync in `npm run dev:web`).
 4. Copy the client id (`…apps.googleusercontent.com`).
-5. GitHub → repo **Settings → Secrets and variables → Actions → Variables → New repository variable**:
-   `FOCUSFORGE_GOOGLE_WEB_CLIENT_ID` = the client id.
-6. Re-run the Pages workflow. Then open the app → **Settings → Google account sync → Sign in with Google**.
+5. Put the client id in `DEFAULT_WEB_CLIENT_ID` in `vite.web.config.ts` (already done for this repo), or set the Actions variable `FOCUSFORGE_GOOGLE_WEB_CLIENT_ID`.
+6. Push, or re-run the Pages workflow. Then open the app → **Settings → Google account sync → Sign in with Google**.
 
 If your OAuth consent screen is in *Testing* mode, your Google account must be listed as a test user, which it already is if desktop sync works.
 
