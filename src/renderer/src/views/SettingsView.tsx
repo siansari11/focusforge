@@ -194,6 +194,13 @@ export function SettingsView() {
 
         <Section title={tr("Your data")}>
           <p className="hint">{tr("Everything is stored locally on this computer. Back it up or move it with an export.")}</p>
+          {window.api.host === 'web' && (
+            <p className="hint">
+              <a href="privacy.html" target="_blank" rel="noreferrer">
+                {tr('Privacy policy')}
+              </a>
+            </p>
+          )}
           <div className="btn-row">
             <button className="btn" onClick={async () => setStatus((await window.api.exportData('json')) ? 'Backup saved.' : '')}>
               <Icon name="download" size={14} />{' '}{tr("Backup (JSON)")}

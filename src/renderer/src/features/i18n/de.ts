@@ -389,4 +389,19 @@ export const de: Record<string, string> = {
   "● overdue": "● überfällig",
   "💾 on this device + ☁ in your Google account": "💾 auf diesem Gerät + ☁ in Ihrem Google-Konto",
   "💾 only on this device": "💾 nur auf diesem Gerät",
+
+  // feature: Microsoft sync / publishing
+  "Online account sync": "Synchronisierung mit Online-Konto",
+  "💾 on this device + ☁ in your {name} account": "💾 auf diesem Gerät + ☁ in Ihrem {name}-Konto",
+  "Waiting for {name}…": "Warte auf {name}…",
+  "Sign in with {name}": "Mit {name} anmelden",
+  "Google: data in your Google Drive. Microsoft (Outlook, Hotmail, work or school): data in your OneDrive. Use the same one on every device.": "Google: Daten in Ihrem Google Drive. Microsoft (Outlook, Hotmail, Arbeit oder Schule): Daten in Ihrem OneDrive. Nutzen Sie auf allen Geräten dasselbe Konto.",
+  "Yes – next sync window in {t}": "Ja – nächste Synchronisierung in {t}",
+  "This device + my online account": "Dieses Gerät + mein Online-Konto",
+  "Which account do you use?": "Welches Konto nutzen Sie?",
+  "Microsoft covers Outlook, Hotmail, Live and work or school accounts. Choose the same one on all your devices.": "Microsoft umfasst Outlook-, Hotmail- und Live-Konten sowie Arbeits- und Schulkonten. Wählen Sie auf allen Geräten dasselbe.",
+  "Waiting for sign-in…": "Warte auf Anmeldung…",
+  "You can switch at any time in Settings → Online account sync.": "Sie können das jederzeit ändern unter Einstellungen → Synchronisierung mit Online-Konto.",
+  "Privacy policy": "Datenschutzerklärung",
+  "Google Drive or OneDrive. Nobody else – including whoever shared this link – can see them.": "Google Drive oder OneDrive. Niemand sonst – auch nicht, wer Ihnen diesen Link geschickt hat – kann sie sehen.",
 }

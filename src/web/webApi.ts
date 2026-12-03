@@ -15,7 +15,9 @@ import { emptyData } from '@shared/defaults'
 import { fireDueReminders, REMINDER_CHECK_MS } from '@shared/features/reminders'
 import { toCSV, toICS, toJSON } from '@shared/exporters'
 import { AppStore } from '@shared/host/appStore'
-import type { CloudStatus, ExportFormat, FocusForgeApi, SyncProviderInfo } from '@shared/ipc'
+import type { CloudProviderId, CloudStatus, ExportFormat, FocusForgeApi, SyncProviderInfo } from '@shared/ipc'
+import { fetchMicrosoftEmail, OneDriveAppFolderStore } from '@shared/sync/onedrive'
+import { microsoftConfigured, microsoftSignIn, microsoftSignOut, microsoftToken } from './microsoftAuth'
 import { migrate } from '@shared/migrations'
 import { DriveAppDataStore, fetchGoogleEmail, GOOGLE_SCOPES, type RemoteStore, type TokenProvider } from '@shared/sync/drive'
 import { SYNC_INTERVAL_MS, SyncEngine, type PersistedSyncState } from '@shared/sync/engine'
@@ -24,7 +26,7 @@ import type { AppData, PhaseCompletedEvent, TimerState } from '@shared/types'
 
 declare const __FF_GOOGLE_WEB_CLIENT_ID__: string
 
-const K = { data: 'ff:data', timer: 'ff:timer', sync: 'ff:sync', signedIn: 'ff:signedIn', token: 'ff:token' } as const
+const K = { data: 'ff:data', timer: 'ff:timer', sync: 'ff:sync', signedIn: 'ff:signedIn', token: 'ff:token', provider: 'ff:provider' } as const
 const PULL_THROTTLE_MS = 60_000
 const CLIENT_ID = (typeof __FF_GOOGLE_WEB_CLIENT_ID__ === 'string' ? __FF_GOOGLE_WEB_CLIENT_ID__ : '').trim()
 
@@ -185,12 +187,18 @@ export function createWebApi(): FocusForgeApi {
     persist: (data) => save(K.data, data)
   })
 
-  let signedIn = !!load<boolean>(K.signedIn)
-  let remote: RemoteStore | null = signedIn ? new DriveAppDataStore(tokenProvider) : null
-  const setSignedIn = (v: boolean): void => {
-    signedIn = v
-    remote = v ? new DriveAppDataStore(tokenProvider) : null
-    save(K.signedIn, v)
+  // Which online account holds the sync file (feature: Microsoft sync). Older installs stored only "signed in" = Google.
+  let provider: CloudProviderId | null = load<CloudProviderId>(K.provider) ?? (load<boolean>(K.signedIn) ? 'google' : null)
+  const makeRemote = (p: CloudProviderId | null): RemoteStore | null =>
+    p === 'google' ? new DriveAppDataStore(tokenProvider) : p === 'microsoft' ? new OneDriveAppFolderStore(microsoftToken) : null
+  let remote: RemoteStore | null = makeRemote(provider)
+  let signedIn = provider !== null
+  const setProvider = (p: CloudProviderId | null): void => {
+    provider = p
+    signedIn = p !== null
+    remote = makeRemote(p)
+    save(K.provider, p)
+    save(K.signedIn, null)
   }
 
   // Fire the next phase exactly when the countdown hits zero (a 1 s ticker backs it up).
@@ -221,9 +229,14 @@ export function createWebApi(): FocusForgeApi {
   setTimeout(checkReminders, 2000)
   setInterval(checkReminders, REMINDER_CHECK_MS)
 
-  const configured = CLIENT_ID.endsWith('.apps.googleusercontent.com')
+  const googleConfigured = CLIENT_ID.endsWith('.apps.googleusercontent.com')
+  const configured = googleConfigured || microsoftConfigured
   const setupHint = configured ? null : 'Sync is not set up for this web app yet. See docs/WEB_APP.md (add a "Web application" OAuth client and set FOCUSFORGE_GOOGLE_WEB_CLIENT_ID).'
-  const cloudStatus = (): CloudStatus => ({ ...engine.status(), configured, setupHint, clientId: configured ? CLIENT_ID : null })
+  const providers = [
+    { id: 'google' as const, name: 'Google', configured: googleConfigured },
+    { id: 'microsoft' as const, name: 'Microsoft', configured: microsoftConfigured }
+  ]
+  const cloudStatus = (): CloudStatus => ({ ...engine.status(), configured, setupHint, clientId: googleConfigured ? CLIENT_ID : null, provider, providers })
 
   const engine = new SyncEngine({
     host: { get: () => store.get(), applyRemote: (d) => store.applyRemote(d) },
@@ -277,7 +290,7 @@ export function createWebApi(): FocusForgeApi {
     return name
   }
 
-  return {
+  const api: FocusForgeApi = {
     getData: async () => store.get(),
     dispatch: async (action) => store.dispatch(action),
     onDataChanged: (cb) => on(listeners.data, cb),
@@ -315,27 +328,36 @@ export function createWebApi(): FocusForgeApi {
         await engine.whenReady()
         return cloudStatus()
       },
-      signIn: async () => {
-        if (!configured) throw new Error(setupHint ?? 'Not configured')
-        await requestToken('select_account')
-        setSignedIn(true)
-        engine.setAccount(await fetchGoogleEmail(tokenProvider).catch(() => null))
+      signIn: async (which = 'google') => {
+        if (!providers.find((p) => p.id === which)?.configured) throw new Error(setupHint ?? 'Not configured')
+        if (provider && provider !== which) await api.cloud.signOut()
+        if (which === 'microsoft') {
+          await microsoftSignIn()
+          setProvider('microsoft')
+          engine.setAccount(await fetchMicrosoftEmail(microsoftToken).catch(() => null))
+        } else {
+          await requestToken('select_account')
+          setProvider('google')
+          engine.setAccount(await fetchGoogleEmail(tokenProvider).catch(() => null))
+        }
         await engine.syncNow()
         return cloudStatus()
       },
       signOut: async () => {
         await engine.flush()
+        const was = provider
         const t = load<StoredToken>(K.token)
-        setSignedIn(false)
+        setProvider(null)
         save(K.token, null)
-        if (t) await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(t.token)}`, { method: 'POST' }).catch(() => undefined)
+        if (was === 'google' && t) await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(t.token)}`, { method: 'POST' }).catch(() => undefined)
+        if (was === 'microsoft') await microsoftSignOut().catch(() => undefined)
         await engine.resetRemote()
         return cloudStatus()
       },
       syncNow: async () => {
         // A click is a user gesture, so a fresh token can be fetched here if the old one expired.
         const t = load<StoredToken>(K.token)
-        if (signedIn && (!t || t.expiresAt <= Date.now())) await requestToken('')
+        if (provider === 'google' && (!t || t.expiresAt <= Date.now())) await requestToken('')
         await engine.syncNow()
         return cloudStatus()
       },
@@ -345,4 +367,5 @@ export function createWebApi(): FocusForgeApi {
     host: 'web',
     platform: 'web'
   }
+  return api
 }

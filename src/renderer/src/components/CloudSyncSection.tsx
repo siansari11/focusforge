@@ -22,6 +22,11 @@ export function CloudSyncSection() {
   const desktop = window.api.host === 'desktop'
   const project = cloud.projectId ?? (cloud.clientId ? projectNumberOf(cloud.clientId) : null)
 
+  // feature: Microsoft sync
+  const available = cloud?.providers?.filter((p) => p.configured) ?? [{ id: 'google' as const, name: 'Google', configured: true }]
+  const multi = available.length > 1
+  const providerName = cloud?.provider === 'microsoft' ? 'Microsoft' : 'Google'
+
   const run = async (fn: () => Promise<unknown>): Promise<void> => {
     setBusy(true)
     setError(null)
@@ -38,7 +43,7 @@ export function CloudSyncSection() {
     <>
       <section className="settings-section" aria-labelledby="cloud-sync-h">
         <div className="section-head">
-          <h2 id="cloud-sync-h">{tr("Google account sync")}</h2>
+          <h2 id="cloud-sync-h">{multi ? tr("Online account sync") : tr("Google account sync")}</h2>
           {desktop && (
             <button className="btn small" onClick={() => navigate('/setup/google')}>
               {tr("Open setup wizard")}
@@ -50,7 +55,7 @@ export function CloudSyncSection() {
         </p>
         {window.api.host === 'web' && (
           <p className="hint">
-            <strong>{tr("Data is kept:")}</strong> {cloud?.signedIn ? tr("💾 on this device + ☁ in your Google account") : tr("💾 only on this device")}{tr(". FocusForge has no server; nobody else – including whoever shared this link – can see your data.")}
+            <strong>{tr("Data is kept:")}</strong> {cloud?.signedIn ? tr('💾 on this device + ☁ in your {name} account', { name: providerName }) : tr("💾 only on this device")}{tr(". FocusForge has no server; nobody else – including whoever shared this link – can see your data.")}
           </p>
         )}
 
@@ -68,9 +73,15 @@ export function CloudSyncSection() {
         ) : (
           !cloud.signedIn &&
           (cloud.configured ? (
-            <button className="btn primary" disabled={busy} onClick={() => run(() => window.api.cloud.signIn())}>
-              <Icon name="sync" size={14} /> {busy ? tr("Waiting for Google…") : tr("Sign in with Google")}
-            </button>
+            // feature: Microsoft sync – one button per sign-in option this host offers
+            <div className="btn-row signin-row">
+              {available.map((p) => (
+                <button key={p.id} className={`btn primary signin-${p.id}`} disabled={busy} onClick={() => run(() => window.api.cloud.signIn(p.id))}>
+                  <Icon name="sync" size={14} /> {busy ? tr('Waiting for {name}…', { name: p.name }) : tr('Sign in with {name}', { name: p.name })}
+                </button>
+              ))}
+              {multi && <p className="hint signin-note">{tr('Google: data in your Google Drive. Microsoft (Outlook, Hotmail, work or school): data in your OneDrive. Use the same one on every device.')}</p>}
+            </div>
           ) : (
             <p className="hint">
               <strong>{tr("Not connected yet.")}</strong>{' '}
@@ -83,11 +94,14 @@ export function CloudSyncSection() {
           <>
             <dl className="cloud-facts">
               <dt>{tr("Account")}</dt>
-              <dd>{cloud.email ?? tr("Signed in")}</dd>
+              <dd>
+                {cloud.email ?? tr("Signed in")}
+                {multi && ` (${cloud.provider === 'microsoft' ? 'Microsoft OneDrive' : 'Google Drive'})`}
+              </dd>
               <dt>{tr("Last synced")}</dt>
               <dd>{cloud.syncing ? tr("Syncing now…") : timeAgo(cloud.lastSyncAt)}</dd>
               <dt>{tr("Unsynced changes")}</dt>
-              <dd>{cloud.dirty ? `Yes – next sync window in ${timeUntil(cloud.nextSyncAt)}` : tr("None")}</dd>
+              <dd>{cloud.dirty ? tr('Yes – next sync window in {t}', { t: timeUntil(cloud.nextSyncAt) }) : tr("None")}</dd>
               <dt>{tr("Cloud file size")}</dt>
               <dd>{formatBytes(cloud.remoteBytes)}</dd>
             </dl>

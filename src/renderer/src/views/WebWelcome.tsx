@@ -4,6 +4,7 @@
  * Google account. Either can be changed later in Settings → Google account sync.
  */
 import { useState } from 'react'
+import type { CloudProviderId } from '@shared/ipc'
 import { Icon } from '../components/Icon'
 import { dispatch, useApp } from '../state/store'
 import { language, tr } from '../features/i18n'
@@ -15,11 +16,15 @@ export function WebWelcome() {
 
   const finish = (): void => void dispatch({ type: 'settings/update', patch: { setupCompletedAt: new Date().toISOString() } })
 
-  const connect = async (): Promise<void> => {
+  // feature: Microsoft sync – one button per configured account type
+  const available = cloud?.providers?.filter((p) => p.configured) ?? (cloud?.configured ? [{ id: 'google' as const, name: 'Google', configured: true }] : [])
+  const [pick, setPick] = useState(false)
+
+  const connect = async (provider: CloudProviderId): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      await window.api.cloud.signIn()
+      await window.api.cloud.signIn(provider)
       finish()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -48,7 +53,7 @@ export function WebWelcome() {
             </div>
 
             <div className="web-privacy">
-              <strong>{tr("Your data is yours.")}</strong>{' '}{tr("FocusForge has no server and no account of its own. Your tasks are saved in this browser and, if you choose, in a hidden FocusForge folder in")}{' '}<em>{tr("your own")}</em>{' '}{tr("Google Drive. Nobody else – including whoever shared this link – can see them.")}
+              <strong>{tr("Your data is yours.")}</strong>{' '}{tr("FocusForge has no server and no account of its own. Your tasks are saved in this browser and, if you choose, in a hidden FocusForge folder in")}{' '}<em>{tr("your own")}</em>{' '}{tr(available.length > 1 ? "Google Drive or OneDrive. Nobody else – including whoever shared this link – can see them." : "Google Drive. Nobody else – including whoever shared this link – can see them.")}
             </div>
 
             <h2 className="web-choice-title">{tr("Where should your data be kept?")}</h2>
@@ -60,21 +65,43 @@ export function WebWelcome() {
                   <small>{tr("Works offline, no sign-in. Use Export / Import in Settings to move data.")}</small>
                 </span>
               </button>
-              <button className="web-choice" disabled={busy || !cloud?.configured} onClick={() => void connect()}>
+              <button
+                className="web-choice"
+                disabled={busy || available.length === 0}
+                onClick={() => (available.length === 1 ? void connect(available[0].id) : setPick(true))}
+              >
                 <span className="web-choice-icon">☁</span>
                 <span>
-                  <strong>{tr("This device + my Google account")}</strong>
+                  <strong>{available.length > 1 ? tr('This device + my online account') : tr("This device + my Google account")}</strong>
                   <small>{tr("Keeps your phone, PC and other browsers in sync. Data is still saved on this device too.")}</small>
                 </span>
               </button>
             </div>
-            {busy && <p className="muted">{tr("Waiting for Google sign-in…")}</p>}
+            {pick && (
+              <div className="web-providers">
+                <p>{tr('Which account do you use?')}</p>
+                <div className="btn-row">
+                  {available.map((p) => (
+                    <button key={p.id} className="btn primary" disabled={busy} onClick={() => void connect(p.id)}>
+                      {tr('Sign in with {name}', { name: p.name })}
+                    </button>
+                  ))}
+                </div>
+                <p className="hint">{tr('Microsoft covers Outlook, Hotmail, Live and work or school accounts. Choose the same one on all your devices.')}</p>
+              </div>
+            )}
+            {busy && <p className="muted">{tr('Waiting for sign-in…')}</p>}
             {error && (
               <p className="web-error">
                 {error}{' '}{tr("You can continue with “Only on this device” and turn on sync later in Settings.")}
               </p>
             )}
-            <p className="muted small">{tr("You can switch at any time in Settings → Google account sync.")}</p>
+            <p className="muted small">{available.length > 1 ? tr('You can switch at any time in Settings → Online account sync.') : tr("You can switch at any time in Settings → Google account sync.")}</p>
+            <p className="muted small">
+              <a href="privacy.html" target="_blank" rel="noreferrer">
+                {tr('Privacy policy')}
+              </a>
+            </p>
           </section>
         </div>
       </div>

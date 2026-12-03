@@ -42,6 +42,15 @@ export const IPC = {
 } as const
 
 /** State of Google account sync, for the Settings UI and the sync badge. */
+/** Feature: Microsoft sync – which online account stores the sync file. */
+export type CloudProviderId = 'google' | 'microsoft'
+export interface CloudProviderInfo {
+  id: CloudProviderId
+  name: string
+  /** False when this build has no client id for the provider (its button is hidden). */
+  configured: boolean
+}
+
 export interface CloudStatus extends SyncStatus {
   /** False until Google OAuth credentials are available on this host. */
   configured: boolean
@@ -51,6 +60,10 @@ export interface CloudStatus extends SyncStatus {
   projectId?: string | null
   /** Client id in use (never the secret), for display. */
   clientId?: string | null
+  /** Signed-in provider (web app); desktop and extension always use Google. */
+  provider?: CloudProviderId | null
+  /** Sign-in options this host offers. Absent = Google only. */
+  providers?: CloudProviderInfo[]
 }
 
 /** Chrome extension as prepared by the desktop app for "Load unpacked". */
@@ -89,7 +102,7 @@ export interface DesktopSetupApi {
 
 export interface CloudApi {
   status(): Promise<CloudStatus>
-  signIn(): Promise<CloudStatus>
+  signIn(provider?: CloudProviderId): Promise<CloudStatus>
   /** Pushes pending edits first, then disconnects. */
   signOut(): Promise<CloudStatus>
   syncNow(): Promise<CloudStatus>

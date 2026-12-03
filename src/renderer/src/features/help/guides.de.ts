@@ -206,14 +206,14 @@ export const de: GuideSet = {
       category: 'devices',
       emoji: '📱',
       title: 'Auf Handy und Computer nutzen',
-      keywords: 'handy smartphone computer installieren app synchronisieren google geräte startbildschirm',
+      keywords: 'handy smartphone computer installieren app synchronisieren google microsoft outlook hotmail onedrive geräte startbildschirm',
       story: [
-        'Sie können die App wie jede andere App auf den Startbildschirm Ihres Handys legen. Wenn Sie sich mit Google anmelden, zeigen Handy und Computer dieselben Aufgaben.',
-        'Ihre Aufgaben liegen in einem versteckten Ordner in Ihrem eigenen Google Drive – niemand sonst kann sie sehen.'
+        'Sie können die App wie jede andere App auf den Startbildschirm Ihres Handys legen. Wenn Sie sich mit Google oder Microsoft (Outlook, Hotmail, Arbeit oder Schule) anmelden, zeigen Handy und Computer dieselben Aufgaben.',
+        'Ihre Aufgaben liegen in einem Ordner in Ihrem eigenen Google Drive oder OneDrive – niemand sonst kann sie sehen.'
       ],
       steps: [
         'Öffnen Sie auf dem Handy die Webadresse der App und wählen Sie „Zum Startbildschirm hinzufügen“ (Android: Menü ⋮; iPhone: Teilen-Knopf).',
-        'Öffnen Sie Einstellungen → „Synchronisierung mit Google-Konto“ → „Mit Google anmelden“.',
+        'Öffnen Sie die Einstellungen → Synchronisierung und melden Sie sich mit Google oder Microsoft an.',
         'Machen Sie dasselbe auf Ihren anderen Geräten.'
       ],
       example: 'Morgens am Computer eine Aufgabe eintragen – mittags ist sie auf Ihrem Handy.',

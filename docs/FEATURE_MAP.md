@@ -23,6 +23,7 @@ To **remove** a feature, delete its files and those marked lines. To **change** 
 | **Weekly summary** | `src/shared/features/weeklySummary.ts` | `features/summary/WeeklySummaryView.tsx` (Week tab) | `App.tsx`, `router.ts`; reuses chart helpers exported from `views/ReportView.tsx` |
 | **Language** (English / German) | `src/renderer/src/features/i18n/` – `tr('English text')`, German in `de.ts` | Settings → Language, welcome screen switch | Every screen calls `tr()`; `App.tsx` re-mounts on change; `setDateLocale` in `src/shared/dates.ts`; reminder notifications in `reminders.ts` |
 | **Help**: hover tips, guided tour, How-to tab | `src/renderer/src/features/help/` (`tips.ts`, `tour.ts`, `guides.en.ts` / `guides.de.ts`, German UI text in `help.de.ts`) | `Tips.tsx`, `Spotlight.tsx`, `HowToView.tsx` | `App.tsx` (tab, layers, auto-tour); `data-tour="…"` markers on key controls |
+| **Microsoft sync** (OneDrive) | `src/shared/sync/onedrive.ts` | Sign-in buttons in `CloudSyncSection.tsx` and `WebWelcome.tsx` | `src/web/microsoftAuth.ts`, `src/web/msal-redirect.html`, provider choice in `src/web/webApi.ts`, `CloudProviderId` in `src/shared/ipc.ts` |
 | **Web app** (PWA) | `src/web/webApi.ts` | `views/WebWelcome.tsx` | see `docs/WEB_APP.md` |
 
 ## Data fields added to `Task`

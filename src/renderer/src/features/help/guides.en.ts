@@ -206,14 +206,14 @@ export const en: GuideSet = {
       category: 'devices',
       emoji: '📱',
       title: 'Use it on my phone and computer',
-      keywords: 'phone mobile computer install app sync google devices home screen',
+      keywords: 'phone mobile computer install app sync google microsoft outlook hotmail onedrive devices home screen',
       story: [
-        'You can keep the app on your phone’s home screen like any other app. If you sign in with Google, your phone and computer show the same tasks.',
-        'Your tasks are kept in a hidden folder in your own Google Drive – nobody else can see them.'
+        'You can keep the app on your phone’s home screen like any other app. If you sign in with Google or Microsoft (Outlook, Hotmail, work or school), your phone and computer show the same tasks.',
+        'Your tasks are kept in a folder in your own Google Drive or OneDrive – nobody else can see them.'
       ],
       steps: [
         'On your phone, open the app’s web address and choose “Add to Home screen” (Android: ⋮ menu; iPhone: Share button).',
-        'Open Settings → “Google account sync” → “Sign in with Google”.',
+        'Open Settings → account sync and sign in with Google or Microsoft.',
         'Do the same on your other devices.'
       ],
       example: 'Add a task on the computer in the morning – it’s on your phone by lunchtime.',
