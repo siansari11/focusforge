@@ -4,7 +4,9 @@
  */
 
 /* --- board: any number of status columns ------------------------------- */
-.kanban { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); }
+/* div.kanban: wins over the older grid rule in app.css regardless of load order */
+div.kanban { display: flex; flex-wrap: nowrap; align-items: flex-start; }
+div.kanban > .kanban-col { flex: 1 0 220px; min-width: 220px; }
 .board-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .board-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 0 24px 12px; font-size: 13px; color: var(--text-2); }
 .board-toolbar label { display: inline-flex; align-items: center; gap: 6px; }
@@ -80,7 +82,8 @@
 .summary-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; max-height: 260px; overflow-y: auto; }
 
 @media (max-width: 720px) {
-  .kanban { grid-auto-columns: minmax(240px, 82vw); }
+  div.kanban > .kanban-col { flex: 0 0 82vw; min-width: 0; }
+  div.kanban > .kanban-col.collapsed { flex: 0 0 48px; }
   .board-toolbar, .lane-head { padding-left: 12px; padding-right: 12px; }
   .week-nav { margin: 0; }
 }
@@ -143,3 +146,20 @@
   .guide-body { padding: 2px 16px 16px; }
   .howto-hero h1 { font-size: 22px; }
 }
+
+/* --- collapsible board --------------------------------------------------- */
+.collapse-btn { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--text-3); background: transparent; }
+.collapse-btn:hover { color: var(--text); background: var(--surface-2); }
+.kanban-card-top .collapse-btn { margin-left: auto; }
+.kanban-card.collapsed { padding-top: 6px; padding-bottom: 6px; }
+.kanban-card.collapsed .kanban-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kanban-head { display: flex; align-items: center; gap: 6px; }
+.kanban-head-label { flex: 1; }
+div.kanban > .kanban-col.collapsed { flex: 0 0 48px; min-width: 48px; padding-left: 4px; padding-right: 4px; }
+.kanban-col.collapsed .kanban-head { flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; }
+.kanban-col.collapsed .kanban-head-label,
+.kanban-col.collapsed .lane-head h2 { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.group-columns .kanban-col.collapsed .lane-head { flex-direction: column; align-items: center; }
+.group-columns .kanban-col.collapsed .lane-bar { display: none; }
+.lane.collapsed { margin-bottom: 6px; opacity: 0.85; }
+.collapse-all { margin-left: auto; }

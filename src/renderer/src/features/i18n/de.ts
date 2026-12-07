@@ -407,4 +407,15 @@ export const de: Record<string, string> = {
   'Hide empty columns': 'Leere Spalten ausblenden',
   'Google sign-in expired – press “Sync now” to continue syncing.': 'Die Google-Anmeldung ist abgelaufen – drücken Sie „Jetzt synchronisieren“, um weiter zu synchronisieren.',
   'Microsoft sign-in expired – press “Sync now” to continue syncing.': 'Die Microsoft-Anmeldung ist abgelaufen – drücken Sie „Jetzt synchronisieren“, um weiter zu synchronisieren.',
+  // feature: collapsible board
+  "Collapse card": "Karte einklappen",
+  "Expand card": "Karte ausklappen",
+  "Collapse column": "Spalte einklappen",
+  "Expand column": "Spalte ausklappen",
+  "Collapse lane": "Bahn einklappen",
+  "Expand lane": "Bahn ausklappen",
+  "Collapse all cards": "Alle Karten einklappen",
+  "Expand everything": "Alles ausklappen",
+  "Show only the title of every card": "Bei jeder Karte nur den Titel zeigen",
+  "Open every card, column and lane again": "Alle Karten, Spalten und Bahnen wieder öffnen",
 }
