@@ -13,6 +13,8 @@ import { listPath, navigate } from '../lib/router'
 import { dispatch, useData } from '../state/store'
 import { tr } from '../features/i18n'
 import { TIPS } from '../features/help/tips' // feature: help
+import { SORT_LABELS, SORT_OPTIONS, sortTasks, type SortBy } from '@shared/features/sorting'
+import { useLocalPref } from '../features/board/prefs'
 
 const TITLES: Record<string, string> = {
   inbox: 'Inbox',
@@ -26,6 +28,7 @@ const TITLES: Record<string, string> = {
 }
 
 export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board' }) {
+  const [sortBy, setSortBy] = useLocalPref<SortBy>('tasks.sortBy', 'manual') // feature: sorting
   const data = useData()
   const today = useToday()
   const done = pomodorosOnDay(data, today)
@@ -57,6 +60,17 @@ export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board
             <div className="bar-fill" style={{ width: `${Math.min(100, (done / Math.max(1, goal)) * 100)}%` }} />
           </div>
         </div>
+        {/* feature: sorting */}
+        <label className="sort-select">
+          <span>{tr('Sort by')}</span>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)} data-tip={tr('Order of tasks in this list and in every board column')}>
+            {SORT_OPTIONS.map((o) => (
+              <option key={o} value={o}>
+                {tr(SORT_LABELS[o])}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="segmented" role="tablist" aria-label={tr("View mode")} data-tour="view-mode" data-tip={tr(TIPS.viewMode)}>
           <button role="tab" aria-selected={mode === 'list'} className={mode === 'list' ? 'on' : ''} onClick={() => navigate(listPath(list, 'list'))}>
             <Icon name="list" size={15} />{' '}{tr("List")}
@@ -70,20 +84,20 @@ export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board
       {project && <ProjectHeader projectId={project.id} />}
 
       {mode === 'board' ? (
-        <BoardView tasks={tasksForBoard(data, list, today)} list={list} />
+        <BoardView tasks={tasksForBoard(data, list, today)} list={list} sortBy={sortBy} />
       ) : (
         <div className="list-scroll">
           {canAdd && <QuickAdd list={list} today={today} />}
-          <TaskListBody list={list} today={today} />
+          <TaskListBody list={list} today={today} sortBy={sortBy} />
         </div>
       )}
     </div>
   )
 }
 
-function TaskListBody({ list, today }: { list: ListKey; today: string }) {
+function TaskListBody({ list, today, sortBy }: { list: ListKey; today: string; sortBy: SortBy }) {
   const data = useData()
-  const tasks = tasksForList(data, list, today)
+  const tasks = sortTasks(data, tasksForList(data, list, today), sortBy)
   const showProject = list.kind !== 'project'
 
   if (tasks.length === 0) {
@@ -188,6 +202,15 @@ function ProjectHeader({ projectId }: { projectId: string }) {
       )}
       <button className="btn small" onClick={() => update({ colorIndex: (project.colorIndex + 1) % 8 })} title={tr("Cycle colour")}>
         <span className="project-dot" style={{ background: seriesColor(project.colorIndex) }} />{' '}{tr("Colour")}
+      </button>
+      {/* feature: privacy */}
+      <button
+        className={`btn small${project.private ? ' on' : ''}`}
+        aria-pressed={project.private}
+        onClick={() => update({ private: !project.private })}
+        data-tip={tr('Hide this project’s task titles and notes after a while without activity (time in Settings → Privacy)')}
+      >
+        <Icon name="lock" size={13} /> {project.private ? tr('Private') : tr('Make private')}
       </button>
       <button className="btn small" onClick={() => update({ archived: true })} title={tr("Hide from sidebar and charts")}>
         {tr("Archive")}

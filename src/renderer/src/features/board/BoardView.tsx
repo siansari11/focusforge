@@ -34,6 +34,7 @@ import {
   KanbanCard,
   type LaneAccept
 } from '../../components/KanbanBoard'
+import { sortTasks, type SortBy } from '@shared/features/sorting'
 import { collapseAll, expandEverything, toggleCollapsed, useCollapsed } from './collapse'
 import { QuickAdd } from '../../components/QuickAdd'
 import { useToday } from '../../lib/hooks'
@@ -43,13 +44,15 @@ import { useLocalPref } from './prefs'
 import { tr } from '../i18n'
 import { TIPS } from '../help/tips'
 
-export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
+export function BoardView({ tasks, list, sortBy = 'manual' }: { tasks: Task[]; list: ListKey; sortBy?: SortBy }) {
   const data = useData()
   const [groupBy, setGroupBy] = useLocalPref<BoardGroupBy>('board.groupBy', 'none')
   const [layout, setLayout] = useLocalPref<BoardLayout>('board.layout', 'swimlanes')
   const [subCards, setSubCards] = useLocalPref<boolean>('board.subtaskCards', true)
   const isCollapsed = useCollapsed()
   const [hideEmpty, setHideEmpty] = useLocalPref<boolean>('board.hideEmpty', false)
+  // feature: column width – 0 = equal columns that fit the screen, otherwise a fixed width in px
+  const [colWidth, setColWidth] = useLocalPref<number>('board.colWidth', 0)
 
   const cards = expand(data, tasks, groupBy, subCards)
   // "Hide empty columns": only statuses (and topic/project columns) that have at least one card.
@@ -60,7 +63,7 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
     hideEmpty && layout === 'columns' ? allGroups.filter((g) => g.tasks.length > 0) : allGroups
 
   return (
-    <div className="board-view">
+    <div className={`board-view ${colWidth ? 'cols-fixed' : 'cols-fit'}`} style={{ ['--col-w' as string]: `${colWidth || 240}px` }}>
       <div
         className="board-toolbar"
         role="toolbar"
@@ -74,6 +77,7 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
             <option value="none">{tr('Nothing')}</option>
             <option value="topic">{tr('Topic')}</option>
             <option value="project">{tr('Project')}</option>
+            <option value="tag">{tr('Tag')}</option>
           </select>
         </label>
         {groupBy !== 'none' && (
@@ -92,7 +96,7 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
               className={layout === 'columns' ? 'on' : ''}
               onClick={() => setLayout('columns')}
             >
-              {groupBy === 'topic' ? tr('Topic') : tr('Project')} {tr('columns')}
+              {groupBy === 'topic' ? tr('Topic') : groupBy === 'tag' ? tr('Tag') : tr('Project')} {tr('columns')}
             </button>
           </div>
         )}
@@ -111,6 +115,17 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
             onChange={(e) => setHideEmpty(e.target.checked)}
           />{' '}
           {tr('Hide empty columns')}
+        </label>
+        {/* feature: column width */}
+        <label className="col-width" data-tip={tr('Make all columns the same width to fit the screen, or choose a width')}>
+          {tr('Column width')}
+          <select value={colWidth ? 'custom' : 'fit'} onChange={(e) => setColWidth(e.target.value === 'fit' ? 0 : 260)}>
+            <option value="fit">{tr('Fit to screen')}</option>
+            <option value="custom">{tr('Custom')}</option>
+          </select>
+          {colWidth > 0 && (
+            <input type="range" min={160} max={480} step={10} value={colWidth} aria-label={tr('Column width')} onChange={(e) => setColWidth(Number(e.target.value))} />
+          )}
         </label>
         {/* feature: collapsible board */}
         <div className="btn-row collapse-all">
@@ -137,7 +152,7 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
       </div>
 
       {groupBy === 'none' ? (
-        <KanbanBoard tasks={cards} list={list} statuses={statuses} />
+        <KanbanBoard tasks={cards} list={list} statuses={statuses} sortBy={sortBy} />
       ) : layout === 'swimlanes' ? (
         <div className="lanes">
           {groups.map((g) => (
@@ -154,6 +169,7 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
                   statuses={statuses}
                   extra={laneDefaults(groupBy, g)}
                   accept={laneAccept(data, groupBy, g)}
+                  sortBy={sortBy}
                 />
               )}
             </section>
@@ -161,7 +177,7 @@ export function BoardView({ tasks, list }: { tasks: Task[]; list: ListKey }) {
           {groups.length === 0 && <p className="empty">{tr('Nothing here yet.')}</p>}
         </div>
       ) : (
-        <GroupColumns groups={groups} groupBy={groupBy} list={list} />
+        <GroupColumns groups={groups} groupBy={groupBy} list={list} sortBy={sortBy} />
       )}
       {groupBy === 'topic' && !data.tasks.some((t) => t.isTopic) && (
         <p className="hint board-hint">
@@ -188,21 +204,18 @@ function expand(data: AppData, tasks: Task[], groupBy: BoardGroupBy, subCards: b
 }
 
 function laneDefaults(groupBy: BoardGroupBy, g: BoardGroup): Partial<NewTask> | undefined {
-  if (groupBy === 'topic')
-    return g.topic ? { parentId: g.topic.id, projectId: g.topic.projectId } : undefined
+  if (groupBy === 'topic') return g.topic ? { topicId: g.topic.id, projectId: g.topic.projectId } : undefined
   if (groupBy === 'project') return { projectId: g.id || null }
+  if (groupBy === 'tag') return g.id ? { tagIds: [g.id] } : undefined
   return undefined
 }
 
+/** Dropping a card into another lane/column moves it there (topic, project or tag). */
 function laneAccept(data: AppData, groupBy: BoardGroupBy, g: BoardGroup): LaneAccept | undefined {
-  if (groupBy === 'topic')
-    return {
-      key: g.id,
-      of: (t) => topicOf(data, t)?.id ?? '',
-      patch: { parentId: g.topic?.id ?? null }
-    }
-  if (groupBy === 'project')
-    return { key: g.id, of: (t) => t.projectId ?? '', patch: { projectId: g.id || null } }
+  if (groupBy === 'topic') return { has: (t) => (topicOf(data, t)?.id ?? '') === g.id, patch: () => ({ topicId: g.topic?.id ?? null }) }
+  if (groupBy === 'project') return { has: (t) => (t.projectId ?? '') === g.id, patch: () => ({ projectId: g.id || null }) }
+  if (groupBy === 'tag')
+    return { has: (t) => (g.id ? t.tagIds.includes(g.id) : t.tagIds.length === 0), patch: (t) => ({ tagIds: g.id ? [...t.tagIds, g.id] : [] }) }
   return undefined
 }
 
@@ -239,11 +252,13 @@ function LaneHeader({ group, foldKey }: { group: BoardGroup; foldKey: string }) 
 function GroupColumns({
   groups,
   groupBy,
-  list
+  list,
+  sortBy
 }: {
   groups: BoardGroup[]
   groupBy: BoardGroupBy
   list: ListKey
+  sortBy: SortBy
 }) {
   const data = useData()
   const today = useToday()
@@ -253,10 +268,11 @@ function GroupColumns({
     <div className="kanban group-columns">
       {groups.map((g) => {
         const accept = laneAccept(data, groupBy, g)
-        const sorted = [...g.tasks].sort(
-          (a, b) =>
-            TASK_STATUSES.indexOf(a.status) - TASK_STATUSES.indexOf(b.status) || a.order - b.order
-        )
+        // Manual: by status, then your order. Otherwise the chosen sort decides.
+        const sorted =
+          sortBy === 'manual'
+            ? [...g.tasks].sort((a, b) => TASK_STATUSES.indexOf(a.status) - TASK_STATUSES.indexOf(b.status) || a.order - b.order)
+            : sortTasks(data, g.tasks, sortBy)
         return (
           <section
             key={g.id || 'none'}
@@ -272,8 +288,7 @@ function GroupColumns({
               setOver(null)
               const id = e.dataTransfer.getData('text/plain')
               const task = data.tasks.find((t) => t.id === id)
-              if (task && accept && accept.of(task) !== accept.key)
-                void dispatch({ type: 'task/update', id, patch: accept.patch })
+              if (task && accept && !accept.has(task)) void dispatch({ type: 'task/update', id, patch: accept.patch(task) })
             }}
           >
             <LaneHeader group={g} foldKey={laneKey(groupBy, g)} />

@@ -27,6 +27,7 @@ import { HowToView } from './features/help/HowToView'
 import { SpotlightLayer } from './features/help/Spotlight'
 import { Tips } from './features/help/Tips'
 import { startTour } from './features/help/tour'
+import { PrivacyGuard, useMaskedTitle } from './features/privacy/privacy' // feature: privacy
 
 const TABS: Array<{ id: Route['view'] | 'tasks'; label: string; icon: IconName; path: string }> = [
   { id: 'tasks', label: 'Tasks', icon: 'list', path: '/list/today' },
@@ -140,6 +141,7 @@ export function App() {
       <TaskDetail />
       {/* feature: help */}
       <Tips />
+      <PrivacyGuard />
       <SpotlightLayer />
       {window.api.host === 'web' && !data.settings.setupCompletedAt && route.view !== 'setup' && <WebWelcome />}
       {showWizard && <SetupWizard key={route.view === 'setup' ? (route.step ?? '') : 'first-run'} initialStep={route.view === 'setup' ? route.step : null} />}
@@ -166,15 +168,16 @@ function StartupError({ message }: { message: string }) {
 
 /** Compact timer readout in the top bar, visible from every view. */
 function MiniTimer() {
+  const maskTitle = useMaskedTitle() // feature: privacy
   const timer = useApp((s) => s.timer)!
   const remaining = useRemaining(timer)
   const task = useApp((s) => s.data?.tasks.find((t) => t.id === timer.taskId))
   if (timer.status === 'idle') return null
   return (
-    <button className={`mini-timer phase-${timer.phase}`} onClick={() => navigate('/timer')} title={task ? `${tr(PHASE_LABEL[timer.phase])}: ${task.title}` : tr(PHASE_LABEL[timer.phase])}>
+    <button className={`mini-timer phase-${timer.phase}`} onClick={() => navigate('/timer')} title={task ? `${tr(PHASE_LABEL[timer.phase])}: ${maskTitle(task)}` : tr(PHASE_LABEL[timer.phase])}>
       <Icon name={timer.status === 'running' ? 'timer' : 'pause'} size={15} />
       <span className="mini-time">{formatClock(remaining)}</span>
-      {task && <span className="mini-task">{task.title}</span>}
+      {task && <span className="mini-task">{maskTitle(task)}</span>}
     </button>
   )
 }

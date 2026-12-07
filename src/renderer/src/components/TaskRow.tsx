@@ -9,9 +9,12 @@ import { Icon } from './Icon'
 import { formatReminder } from '../features/reminders/ReminderField' // feature: reminders
 import { StatusPill } from '../features/statuses/StatusNoteField' // feature: statuses
 import { tr } from '../features/i18n'
+import { PriorityPill } from '../features/priority/PriorityPill' // feature: priority
+import { useMaskedTitle } from '../features/privacy/privacy' // feature: privacy
 
 /** Checkbox + play button + title + metadata – used by every task list. */
 export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; showProject?: boolean; depth?: number }) {
+  const maskTitle = useMaskedTitle() // feature: privacy
   const data = useData()
   const today = useToday()
   const timer = useApp((s) => s.timer)
@@ -74,7 +77,7 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
         ) : (
           <span className="play-spacer" />
         )}
-        <span className="task-title">{task.title}</span>
+        <span className="task-title">{maskTitle(task)}</span>
         <span className="task-meta">
           {/* feature: statuses / reminders / topics */}
           {task.isTopic && <span className="meta-chip topic-chip">{tr("Topic")}</span>}
@@ -84,7 +87,7 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
               <Icon name="bell" size={12} /> {formatReminder(task.remindAt)}
             </span>
           )}
-          {task.priority > 0 && <Icon name="flag" size={14} className={`prio prio-${task.priority}`} title={`Priority ${task.priority}`} />}
+          <PriorityPill priority={task.priority} />
           {task.context && <span className="meta-chip">{task.context}</span>}
           {task.tagIds.map((id) => {
             const tag = data.tags.find((t) => t.id === id)

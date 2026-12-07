@@ -14,6 +14,7 @@ import { listPath, navigate } from '../../lib/router'
 import { dispatch, useApp, useData } from '../../state/store'
 import { StatusPill } from '../statuses/StatusNoteField'
 import { tr } from '../i18n'
+import { useMaskedTitle } from '../privacy/privacy'
 
 export function TopicsView() {
   const data = useData()
@@ -88,6 +89,7 @@ export function TopicsView() {
 }
 
 function TopicItems({ tasks }: { tasks: Task[] }) {
+  const maskTitle = useMaskedTitle()
   const select = useApp((s) => s.select)
   return (
     <ul className="topic-items">
@@ -95,7 +97,7 @@ function TopicItems({ tasks }: { tasks: Task[] }) {
         <li key={t.id}>
           <input type="checkbox" className="check" checked={t.status === 'done'} aria-label={`Done: ${t.title}`} onChange={() => void dispatch({ type: 'task/toggleComplete', id: t.id })} />
           <button className="link-btn" onClick={() => select(t.id)}>
-            {t.title}
+            {maskTitle(t)}
           </button>
           <StatusPill status={t.status} />
         </li>

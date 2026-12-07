@@ -116,3 +116,45 @@ describe('feature: weekly summary', () => {
     expect(de.text[0]).toContain('Erledigt: 1')
   })
 })
+
+describe('feature: sorting', () => {
+  it('sorts by priority (high first), then due date', async () => {
+    const { sortTasks } = await import('@shared/features/sorting')
+    const h = harness()
+    h.run({ type: 'task/add', task: { title: 'low', priority: 1 } })
+    h.run({ type: 'task/add', task: { title: 'high late', priority: 3, dueDate: '2026-12-20' } })
+    h.run({ type: 'task/add', task: { title: 'high soon', priority: 3, dueDate: '2026-12-10' } })
+    h.run({ type: 'task/add', task: { title: 'none' } })
+    expect(sortTasks(h.data, h.data.tasks, 'priority').map((t) => t.title)).toEqual(['high soon', 'high late', 'low', 'none'])
+    expect(sortTasks(h.data, h.data.tasks, 'manual')).toBe(h.data.tasks)
+  })
+})
+
+describe('feature: topics picked like tags, and tag columns', () => {
+  it('a directly picked topic wins over the heading and is inherited by sub-tasks', () => {
+    const h = harness()
+    const heading = h.run({ type: 'task/add', task: { title: 'Heading', isTopic: true } })
+    const other = h.run({ type: 'task/add', task: { title: 'Other topic', isTopic: true } })
+    const t = h.run({ type: 'task/add', task: { title: 'Task', parentId: heading } })
+    const sub = h.run({ type: 'task/add', task: { title: 'Sub', parentId: t } })
+    const get = (id: string) => h.data.tasks.find((x) => x.id === id)!
+    expect(topicOf(h.data, get(sub))?.id).toBe(heading)
+    h.run({ type: 'task/update', id: t, patch: { topicId: other } })
+    expect(topicOf(h.data, get(t))?.id).toBe(other)
+    expect(topicOf(h.data, get(sub))?.id).toBe(other)
+  })
+
+  it('shows a task in every tag column it has', () => {
+    const h = harness()
+    const a = h.run({ type: 'tag/add', name: 'calls' })
+    const b = h.run({ type: 'tag/add', name: 'admin' })
+    h.run({ type: 'task/add', task: { title: 'Both', tagIds: [a!, b!] } })
+    h.run({ type: 'task/add', task: { title: 'None' } })
+    const groups = groupTasks(h.data, h.data.tasks, 'tag')
+    expect(groups.map((g) => [g.title, g.tasks.length])).toEqual([
+      ['#admin', 1],
+      ['#calls', 1],
+      ['No tag', 1]
+    ])
+  })
+})

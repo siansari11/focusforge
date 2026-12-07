@@ -12,7 +12,7 @@
 import { dayOf } from '../dates'
 import { CLOSED_STATUSES, type AppData, type ID, type ISODate, type Task } from '../types'
 
-export type BoardGroupBy = 'none' | 'topic' | 'project'
+export type BoardGroupBy = 'none' | 'topic' | 'project' | 'tag'
 export type BoardLayout = 'swimlanes' | 'columns'
 
 export interface BoardGroup {
@@ -27,13 +27,21 @@ export interface BoardGroup {
 
 const NO_GROUP = ''
 
-/** Nearest ancestor (or the task itself) marked as a topic. */
+/**
+ * The task's topic: one picked directly (`topicId`, like a tag) wins; otherwise
+ * the nearest ancestor (or the task itself) marked as a topic, like a heading.
+ * A parent's directly picked topic is inherited by its sub-tasks.
+ */
 export function topicOf(data: AppData, task: Task): Task | null {
   const byId = new Map(data.tasks.map((t) => [t.id, t]))
   let cur: Task | undefined = task
   const seen = new Set<ID>()
   while (cur && !seen.has(cur.id)) {
     if (cur.isTopic) return cur
+    if (cur.topicId) {
+      const picked = byId.get(cur.topicId)
+      if (picked?.isTopic) return picked
+    }
     seen.add(cur.id)
     cur = cur.parentId ? byId.get(cur.parentId) : undefined
   }
@@ -52,6 +60,11 @@ export function descendantsOf(data: AppData, id: ID): Task[] {
   }
   walk(id)
   return out
+}
+
+/** Everything that belongs to a topic: its sub-tasks plus tasks assigned to it directly. */
+export function tasksInTopic(data: AppData, topicId: ID): Task[] {
+  return data.tasks.filter((t) => t.id !== topicId && topicOf(data, t)?.id === topicId)
 }
 
 export function topics(data: AppData, { includeClosed = false } = {}): Task[] {
@@ -91,6 +104,14 @@ export function groupTasks(data: AppData, tasks: Task[], by: BoardGroupBy): Boar
       if (topic) ensure(topic.id, () => ({ id: topic.id, title: topic.title, colorIndex: colorOfTopic(data, topic), topic })).tasks.push(t)
       else ensure(NO_GROUP, () => ({ id: NO_GROUP, title: 'No topic', colorIndex: null, topic: null })).tasks.push(t)
     }
+  } else if (by === 'tag') {
+    // A task with several tags appears in each of their columns.
+    for (const tag of [...data.tags].sort((a, b) => a.name.localeCompare(b.name))) ensure(tag.id, () => ({ id: tag.id, title: `#${tag.name}`, colorIndex: tag.colorIndex, topic: null }))
+    for (const t of tasks) {
+      if (t.tagIds.length === 0) ensure(NO_GROUP, () => ({ id: NO_GROUP, title: 'No tag', colorIndex: null, topic: null })).tasks.push(t)
+      for (const id of t.tagIds) groups.get(id)?.tasks.push(t)
+    }
+    for (const [id, g] of groups) if (id !== NO_GROUP && g.tasks.length === 0) groups.delete(id)
   } else {
     for (const t of tasks) {
       const p = t.projectId ? data.projects.find((x) => x.id === t.projectId) : undefined
@@ -99,7 +120,9 @@ export function groupTasks(data: AppData, tasks: Task[], by: BoardGroupBy): Boar
     }
   }
   // Named groups first (topics/projects in their own order), "No …" last.
-  const order = (g: BoardGroup): number => (g.id === NO_GROUP ? Infinity : by === 'topic' ? (g.topic?.order ?? 0) : (data.projects.find((p) => p.id === g.id)?.order ?? 0))
+  const tagOrder = new Map([...data.tags].sort((a, b) => a.name.localeCompare(b.name)).map((t, i) => [t.id, i]))
+  const order = (g: BoardGroup): number =>
+    g.id === NO_GROUP ? Infinity : by === 'topic' ? (g.topic?.order ?? 0) : by === 'tag' ? (tagOrder.get(g.id) ?? 0) : (data.projects.find((p) => p.id === g.id)?.order ?? 0)
   return [...groups.values()].sort((a, b) => order(a) - order(b))
 }
 
@@ -110,7 +133,7 @@ function colorOfTopic(data: AppData, topic: Task): number | null {
 /** For the Topics page: open work under each topic that is relevant on `day`. */
 export function topicsForDay(data: AppData, day: ISODate): Array<{ topic: Task; today: Task[]; open: Task[]; done: number; total: number }> {
   return topics(data).map((topic) => {
-    const items = descendantsOf(data, topic.id)
+    const items = tasksInTopic(data, topic.id)
     const open = items.filter((t) => !CLOSED_STATUSES.includes(t.status))
     const today = open.filter(
       (t) => t.status === 'doing' || (t.plannedFor !== null && t.plannedFor <= day) || (t.dueDate !== null && t.dueDate <= day) || (t.remindAt !== null && dayOf(t.remindAt) <= day)

@@ -5,7 +5,7 @@
  */
 import { addDays } from './dates'
 import { reminderTasks } from './features/reminders'
-import { descendantsOf } from './features/topics'
+import { tasksInTopic } from './features/topics'
 import { CLOSED_STATUSES, type AppData, type ID, type ISODate, type Task } from './types'
 
 /** Every list a user can open from the sidebar. */
@@ -87,8 +87,9 @@ export function tasksForList(data: AppData, key: ListKey, today: ISODate): Task[
       return live.filter((t) => t.status === 'waiting' || t.status === 'blocked' || t.status === 'review').sort((a, b) => (a.remindAt ?? '9').localeCompare(b.remindAt ?? '9') || byOrder(a, b))
     // feature: topics – the topic's sub-tasks (all levels) are listed as their own rows
     case 'topic':
-      return descendantsOf(data, key.topicId)
-        .filter((t) => t.parentId === key.topicId)
+      // Direct sub-tasks plus tasks assigned to the topic; their own sub-tasks nest under them.
+      return tasksInTopic(data, key.topicId)
+        .filter((t, _i, all) => !all.some((p) => p.id === t.parentId))
         .sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)) || byOrder(a, b))
   }
 }

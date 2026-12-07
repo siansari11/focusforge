@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { formatDay } from '@shared/dates'
 import { isOverdue, type ListKey } from '@shared/selectors'
 import type { NewTask } from '@shared/actions'
+import { sortTasks, type SortBy } from '@shared/features/sorting'
 import { BOARD_STATUSES, STATUS_LABELS, type Task, type TaskStatus } from '@shared/types'
 import { StatusPill } from '../features/statuses/StatusNoteField'
 import { toggleCollapsed, useCollapsed } from '../features/board/collapse' // feature: collapsible board
+import { PriorityPill } from '../features/priority/PriorityPill' // feature: priority
+import { useIsHidden, useMaskedTitle } from '../features/privacy/privacy' // feature: privacy
 import { useToday } from '../lib/hooks'
 import { seriesColor } from '../lib/palette'
 import { dispatch, timerCommand, useApp, useData } from '../state/store'
@@ -14,13 +17,12 @@ import { tr } from '../features/i18n'
 
 /** Kanban board: one column per status (To Do → … → Done), with drag & drop. */
 /**
- * Moving a card in from another lane (feature: topics/board): `of(task)` says
- * which lane a task is in; if it differs from `key`, `patch` is applied.
+ * Moving a card in from another lane (feature: topics/board): if `has(task)`
+ * is false the task is not in this lane yet, and `patch(task)` moves it in.
  */
 export interface LaneAccept {
-  key: string
-  of: (t: Task) => string
-  patch: Partial<Task>
+  has: (t: Task) => boolean
+  patch: (t: Task) => Partial<Task>
 }
 
 export function KanbanBoard({
@@ -28,13 +30,16 @@ export function KanbanBoard({
   list,
   statuses = BOARD_STATUSES,
   extra,
-  accept
+  accept,
+  sortBy = 'manual'
 }: {
   tasks: Task[]
   list: ListKey
   statuses?: readonly TaskStatus[]
   extra?: Partial<NewTask>
   accept?: LaneAccept
+  /** feature: sorting – order of cards inside each column. */
+  sortBy?: SortBy
 }) {
   const today = useToday()
   const data = useData()
@@ -44,7 +49,11 @@ export function KanbanBoard({
 
   const columns = statuses.map((status) => ({
     status,
-    tasks: tasks.filter((t) => t.status === status).sort((a, b) => a.order - b.order)
+    tasks: sortTasks(
+      data,
+      tasks.filter((t) => t.status === status).sort((a, b) => a.order - b.order),
+      sortBy
+    )
   }))
 
   const drop = (e: React.DragEvent, status: TaskStatus, beforeId: string | null): void => {
@@ -52,8 +61,7 @@ export function KanbanBoard({
     const id = dragId ?? e.dataTransfer.getData('text/plain')
     if (id) {
       const task = data.tasks.find((t) => t.id === id)
-      if (task && accept && accept.of(task) !== accept.key)
-        void dispatch({ type: 'task/update', id, patch: accept.patch })
+      if (task && accept && !accept.has(task)) void dispatch({ type: 'task/update', id, patch: accept.patch(task) })
       void dispatch({ type: 'task/move', id, status, beforeId })
     }
     setDragId(null)
@@ -150,10 +158,15 @@ export function KanbanCard({
   const subs = data.tasks.filter((s) => s.parentId === task.id)
   const parent = task.parentId ? data.tasks.find((p) => p.id === task.parentId) : undefined
   const running = timer?.taskId === task.id && timer.status === 'running' && timer.phase === 'focus'
-  const folded = useCollapsed()('cards', task.id) // feature: collapsible board
+  const isCollapsed = useCollapsed()
+  const folded = isCollapsed('cards', task.id) // feature: collapsible board
+  const open = isCollapsed('open', task.id) // feature: fixed-size cards – full text shown
+  const maskTitle = useMaskedTitle() // feature: privacy
+  const hidden = useIsHidden()(task)
+  const hasMore = !hidden && (task.title.length > 48 || task.notes.trim().length > 0)
   return (
     <article
-      className={`kanban-card${dragging ? ' dragging' : ''}${task.status === 'done' ? ' done' : ''}${folded ? ' collapsed' : ''}`}
+      className={`kanban-card${dragging ? ' dragging' : ''}${task.status === 'done' ? ' done' : ''}${folded ? ' collapsed' : ''}${open ? ' expanded' : ' fixed'}${hidden ? ' private-hidden' : ''}`}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move'
@@ -176,14 +189,15 @@ export function KanbanCard({
             <Icon name={running ? 'pause' : 'play'} size={11} />
           </button>
         )}
-        <span className="kanban-title">{task.title}</span>
+        <span className="kanban-title">{maskTitle(task)}</span>
         <CollapseToggle
           collapsed={folded}
           what="card"
           onToggle={() => toggleCollapsed('cards', task.id)}
         />
       </div>
-      {!folded && parent && <div className="kanban-parent">↳ {parent.title}</div>}
+      {!folded && parent && <div className="kanban-parent">↳ {maskTitle(parent)}</div>}
+      {!folded && !hidden && task.notes.trim() && <p className="kanban-notes">{task.notes}</p>}
       {!folded && (
         <div className="kanban-meta">
           {project && (
@@ -205,7 +219,8 @@ export function KanbanCard({
             <Icon name="tomato" size={13} />
             {task.completedPomodoros}/{task.estimatedPomodoros}
           </span>
-          <StatusPill status={task.status} />
+          <PriorityPill priority={task.priority} />
+        <StatusPill status={task.status} />
           {task.remindAt && !task.remindedAt && (
             <span className="meta-muted" title={tr('Reminder set')}>
               <Icon name="bell" size={12} />
@@ -217,6 +232,18 @@ export function KanbanCard({
             </span>
           )}
         </div>
+      )}
+      {!folded && hasMore && (
+        <button
+          className="link-btn card-more"
+          aria-expanded={open}
+          onClick={(e) => {
+            e.stopPropagation()
+            toggleCollapsed('open', task.id)
+          }}
+        >
+          {open ? tr('Less') : tr('More')}
+        </button>
       )}
     </article>
   )

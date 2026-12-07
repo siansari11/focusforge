@@ -1,5 +1,5 @@
 /** Feature: topics – sidebar section listing open topics with their progress. */
-import { descendantsOf, topics } from '@shared/features/topics'
+import { tasksInTopic, topics } from '@shared/features/topics'
 import type { ListKey } from '@shared/selectors'
 import { Icon } from '../../components/Icon'
 import { listPath, navigate } from '../../lib/router'
@@ -17,7 +17,7 @@ export function TopicNav({ current }: { current: ListKey | undefined }) {
       </button>
       <ul className="nav-list topic-nav">
         {list.map((t) => {
-          const items = descendantsOf(data, t.id).filter((x) => x.status !== 'cancelled')
+          const items = tasksInTopic(data, t.id).filter((x) => x.status !== 'cancelled')
           const done = items.filter((x) => x.status === 'done').length
           const active = current?.kind === 'topic' && current.topicId === t.id
           return (

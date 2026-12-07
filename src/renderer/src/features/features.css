@@ -163,3 +163,41 @@ div.kanban > .kanban-col.collapsed { flex: 0 0 48px; min-width: 48px; padding-le
 .group-columns .kanban-col.collapsed .lane-bar { display: none; }
 .lane.collapsed { margin-bottom: 6px; opacity: 0.85; }
 .collapse-all { margin-left: auto; }
+
+/* --- priority labels ----------------------------------------------------- */
+.prio-pill { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11.5px; font-weight: 600; line-height: 1.5; }
+.prio-pill.prio-3 { background: #fde2e2; color: #b0282a; }
+.prio-pill.prio-2 { background: #ffe9d1; color: #a4520b; }
+.prio-pill.prio-1 { background: #dfeefe; color: #1d5fb0; }
+[data-theme='dark'] .prio-pill.prio-3 { background: #4f1f20; color: #ff9c9c; }
+[data-theme='dark'] .prio-pill.prio-2 { background: #4a3214; color: #ffc27a; }
+[data-theme='dark'] .prio-pill.prio-1 { background: #1d3550; color: #9cc8ff; }
+
+/* --- sorting ------------------------------------------------------------- */
+.sort-select { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); margin-right: 8px; }
+.sort-select select { padding: 4px 8px; }
+
+/* --- column width -------------------------------------------------------- */
+.col-width { display: inline-flex; align-items: center; gap: 6px; }
+.col-width input[type='range'] { width: 110px; }
+.board-view.cols-fit div.kanban > .kanban-col:not(.collapsed) { flex: 1 1 0; min-width: 150px; }
+.board-view.cols-fixed div.kanban > .kanban-col:not(.collapsed) { flex: 0 0 var(--col-w); min-width: var(--col-w); }
+
+/* --- fixed-size cards with More / Less ----------------------------------- */
+.kanban-card.fixed:not(.collapsed) { height: 128px; overflow: hidden; display: flex; flex-direction: column; }
+.kanban-card.fixed .kanban-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kanban-card.fixed .kanban-parent { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kanban-notes { margin: 2px 0 4px; font-size: 12.5px; line-height: 1.4; color: var(--text-2); white-space: pre-wrap; }
+.kanban-card.fixed .kanban-notes { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.kanban-card.fixed .kanban-meta { flex-wrap: nowrap; overflow: hidden; margin-top: auto; }
+.card-more { align-self: flex-end; font-size: 12px; color: var(--accent); padding: 0 2px; }
+.kanban-card.fixed .card-more { margin-top: 2px; }
+
+/* --- private projects ---------------------------------------------------- */
+.privacy-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 800; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: 13.5px; }
+.kanban-card.private-hidden .kanban-title, .task-row .task-title { overflow-wrap: anywhere; }
+.btn.on { border-color: var(--accent); background: var(--accent-soft); }
+
+/* --- topic picker -------------------------------------------------------- */
+.topic-pick { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 13px; color: var(--text-2); }
+.topic-pick select, .topic-pick input { flex: 1; }

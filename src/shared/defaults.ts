@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   weekStartsOn: 1,
   setupCompletedAt: null,
+  privacyMinutes: 5,
   language: 'en',
   tourCompletedAt: null
 }
@@ -70,6 +71,7 @@ export function makeTask(partial: Partial<Task> & Pick<Task, 'id' | 'title'>, no
     focusSeconds: 0,
     completedAt: null,
     isTopic: false,
+    topicId: null,
     statusNote: '',
     remindAt: null,
     remindedAt: null,
@@ -87,6 +89,7 @@ export function makeProject(partial: Partial<Project> & Pick<Project, 'id' | 'na
     startDate: null,
     dueDate: null,
     archived: false,
+    private: false,
     order: Date.parse(now) || 0,
     createdAt: now,
     updatedAt: partial.createdAt ?? now,

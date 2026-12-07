@@ -74,6 +74,8 @@ export interface Task {
   completedAt: ISODateTime | null
   /** Feature "topics": marks this task as a topic that groups its sub-tasks (board lanes, Topics page). */
   isTopic: boolean
+  /** Feature "topics": topic chosen directly (like a tag); otherwise the nearest parent marked as topic. */
+  topicId: ID | null
   /** Feature "workflow statuses": who/what it is waiting on or blocked by. */
   statusNote: string
   /** Feature "reminders": when to remind (also used for follow-ups on Waiting tasks). */
@@ -95,6 +97,8 @@ export interface Project {
   startDate: ISODate | null
   dueDate: ISODate | null
   archived: boolean
+  /** Feature "privacy": hide this project's task titles and notes after a while without activity. */
+  private: boolean
   order: number
   createdAt: ISODateTime
   /** Last edit – used to merge changes from other devices (newest wins). */
@@ -174,6 +178,8 @@ export interface Settings {
   weekStartsOn: 0 | 1
   /** When the first-run setup wizard was finished/skipped on this computer. */
   setupCompletedAt: ISODateTime | null
+  /** Feature "privacy": minutes without activity before private projects are hidden. */
+  privacyMinutes: number
   /** Feature "language": app language. */
   language: 'en' | 'de'
   /** Feature "help": when the guided tour was finished/skipped on this device. */

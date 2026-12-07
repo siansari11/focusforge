@@ -65,6 +65,15 @@ export function SettingsView() {
           </div>
         </Section>
 
+        {/* feature: privacy */}
+        <Section title={tr('Privacy')}>
+          <p className="hint">{tr('Projects marked “Make private” hide their task titles and notes after this many minutes without any activity. Press “Show” to see them again.')}</p>
+          <div className="field">
+            <span>{tr('Hide private projects after (minutes)')}</span>
+            <input type="number" min={1} max={240} value={s.privacyMinutes ?? 5} onChange={(e) => set({ privacyMinutes: Math.min(240, Math.max(1, Number(e.target.value) || 5)) })} />
+          </div>
+        </Section>
+
         <Section title={tr("Pomodoro timer")}>
           <NumberField label={tr("Focus (minutes)")} value={s.focusMinutes} min={1} max={180} onChange={(v) => set({ focusMinutes: v })} />
           <NumberField label={tr("Short break (minutes)")} value={s.shortBreakMinutes} min={1} max={60} onChange={(v) => set({ shortBreakMinutes: v })} />

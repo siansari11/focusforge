@@ -5,10 +5,11 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type CollapseKind = 'cards' | 'cols' | 'lanes'
+/** cards/cols/lanes: folded. open: cards showing their full text instead of the fixed-size preview. */
+export type CollapseKind = 'cards' | 'cols' | 'lanes' | 'open'
 
 const key = (k: CollapseKind): string => `ff:pref:collapse.${k}`
-const sets: Record<CollapseKind, Set<string>> = { cards: read('cards'), cols: read('cols'), lanes: read('lanes') }
+const sets: Record<CollapseKind, Set<string>> = { cards: read('cards'), cols: read('cols'), lanes: read('lanes'), open: read('open') }
 const listeners = new Set<() => void>()
 let version = 0
 
