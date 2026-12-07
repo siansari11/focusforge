@@ -11,11 +11,13 @@ import { StatusPill } from '../features/statuses/StatusNoteField' // feature: st
 import { tr } from '../features/i18n'
 import { PriorityPill } from '../features/priority/PriorityPill' // feature: priority
 import { useMaskedTitle } from '../features/privacy/privacy' // feature: privacy
+import { topicOf } from '@shared/features/topics' // feature: topics
 
 /** Checkbox + play button + title + metadata – used by every task list. */
 export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; showProject?: boolean; depth?: number }) {
   const maskTitle = useMaskedTitle() // feature: privacy
   const data = useData()
+  const topic = task.parentId === null ? topicOf(data, task) : null // feature: topics (sub-tasks inherit, so shown only on the top task)
   const today = useToday()
   const timer = useApp((s) => s.timer)
   const selected = useApp((s) => s.selectedTaskId === task.id)
@@ -80,7 +82,7 @@ export function TaskRow({ task, showProject = true, depth = 0 }: { task: Task; s
         <span className="task-title">{maskTitle(task)}</span>
         <span className="task-meta">
           {/* feature: statuses / reminders / topics */}
-          {task.isTopic && <span className="meta-chip topic-chip">{tr("Topic")}</span>}
+          {topic && <span className="meta-chip topic-chip">{topic.name}</span>}
           <StatusPill status={task.status} />
           {task.remindAt && !task.remindedAt && (
             <span className="meta-muted" title={`Reminder: ${formatReminder(task.remindAt)}`}>

@@ -54,11 +54,13 @@ export function mergeData(local: AppData, remote: AppData, now: Date = new Date(
 
   const projects = mergeEntities(local.projects, remote.projects, dead)
   const tags = mergeEntities(local.tags, remote.tags, dead)
+  const topics = mergeEntities(local.topics ?? [], remote.topics ?? [], dead)
   let tasks = mergeEntities(local.tasks, remote.tasks, dead)
 
   // Repair references.
   const projectIds = new Set(projects.map((p) => p.id))
   const tagIds = new Set(tags.map((t) => t.id))
+  const topicIds = new Set(topics.map((t) => t.id))
   let ids = new Set(tasks.map((t) => t.id))
   // Sub-tasks whose parent is gone go with it (repeat for nested levels).
   for (let changed = true; changed; ) {
@@ -70,7 +72,8 @@ export function mergeData(local: AppData, remote: AppData, now: Date = new Date(
   tasks = tasks.map((t) => {
     const projectId = t.projectId && !projectIds.has(t.projectId) ? null : t.projectId
     const cleanTags = t.tagIds.filter((id) => tagIds.has(id))
-    return projectId === t.projectId && cleanTags.length === t.tagIds.length ? t : { ...t, projectId, tagIds: cleanTags }
+    const topicId = t.topicId && !topicIds.has(t.topicId) ? null : t.topicId
+    return projectId === t.projectId && cleanTags.length === t.tagIds.length && topicId === t.topicId ? t : { ...t, projectId, tagIds: cleanTags, topicId }
   })
 
   const sessionsById = new Map([...remote.sessions, ...local.sessions].map((s) => [s.id, s]))
@@ -85,6 +88,7 @@ export function mergeData(local: AppData, remote: AppData, now: Date = new Date(
     tasks,
     projects,
     tags,
+    topics,
     sessions,
     settings,
     settingsUpdatedAt: remoteSettingsWin ? remote.settingsUpdatedAt : local.settingsUpdatedAt,
@@ -104,6 +108,7 @@ export function syncFingerprint(data: AppData): string {
     byId(data.tasks),
     byId(data.projects),
     byId(data.tags),
+    byId(data.topics ?? []),
     data.sessions.length,
     data.sessions.at(-1)?.id ?? '',
     settings,

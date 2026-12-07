@@ -201,3 +201,16 @@ div.kanban > .kanban-col.collapsed { flex: 0 0 48px; min-width: 48px; padding-le
 /* --- topic picker -------------------------------------------------------- */
 .topic-pick { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 13px; color: var(--text-2); }
 .topic-pick select, .topic-pick input { flex: 1; }
+
+/* --- topics in the side panel: collapsible + scrollable ------------------ */
+.topic-nav-wrap { flex: none; display: flex; flex-direction: column; min-height: 0; }
+.topic-nav-head { display: flex; align-items: center; justify-content: space-between; padding-right: 8px; }
+.topic-nav-toggle { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.topic-nav-head .nav-count { margin-left: 4px; }
+.topic-nav { max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; }
+.topic-menu { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+.topic-rename { flex: 1; min-width: 0; }
+@media (max-width: 720px) {
+  .topic-nav-wrap { flex-direction: row; align-items: center; }
+  .topic-nav { max-height: none; overflow: visible; display: flex; }
+}

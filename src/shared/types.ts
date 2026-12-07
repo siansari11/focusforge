@@ -72,9 +72,7 @@ export interface Task {
   /** Total focused seconds logged against this task (incl. partial sessions). */
   focusSeconds: number
   completedAt: ISODateTime | null
-  /** Feature "topics": marks this task as a topic that groups its sub-tasks (board lanes, Topics page). */
-  isTopic: boolean
-  /** Feature "topics": topic chosen directly (like a tag); otherwise the nearest parent marked as topic. */
+  /** Feature "topics": the task's topic (sub-tasks inherit their parent's topic when they have none). */
   topicId: ID | null
   /** Feature "workflow statuses": who/what it is waiting on or blocked by. */
   statusNote: string
@@ -116,6 +114,15 @@ export interface Tag {
  * Record of a deleted task/project/tag. Sync needs these so a deletion on one
  * device isn't undone by the copy still present on another. Pruned after a while.
  */
+/** Feature "topics": a label like a tag, used to group and sort tasks. Not a task itself. */
+export interface Topic {
+  id: ID
+  name: string
+  colorIndex: number
+  order: number
+  updatedAt: ISODateTime
+}
+
 export interface Tombstone {
   id: ID
   deletedAt: ISODateTime
@@ -191,6 +198,8 @@ export interface AppData {
   tasks: Task[]
   projects: Project[]
   tags: Tag[]
+  /** Feature "topics". */
+  topics: Topic[]
   sessions: FocusSession[]
   settings: Settings
   /** When synced settings last changed (device-local ones excluded). */

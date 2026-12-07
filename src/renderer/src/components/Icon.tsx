@@ -38,6 +38,7 @@ const ICONS = {
   hourglass: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9',
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   summary: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   lock: 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01',
   widget: 'M3 4h18v5H3zM7 6.5h6M17 6.5h.01',

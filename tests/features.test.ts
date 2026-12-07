@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dueReminders, fireDueReminders, googleCalendarUrl, reminderICS } from '@shared/features/reminders'
-import { descendantsOf, groupTasks, topicOf, topicsForDay, withSubtasks } from '@shared/features/topics'
+import { groupTasks, tasksInTopic, topicOf, topicsForDay, withSubtasks } from '@shared/features/topics'
 import { weekStart, weeklySummary } from '@shared/features/weeklySummary'
 import { migrate } from '@shared/migrations'
 import { tasksForList } from '@shared/selectors'
@@ -26,7 +26,8 @@ describe('feature: workflow statuses', () => {
 
   it('loads old files without the new fields', () => {
     const d = migrate({ schemaVersion: 2, tasks: [{ id: 'x', title: 'Old', status: 'todo' }] })
-    expect(d.tasks[0]).toMatchObject({ isTopic: false, statusNote: '', remindAt: null, remindedAt: null })
+    expect(d.tasks[0]).toMatchObject({ topicId: null, statusNote: '', remindAt: null, remindedAt: null })
+    expect(d.topics).toEqual([])
   })
 })
 
@@ -60,22 +61,23 @@ describe('feature: reminders', () => {
   })
 })
 
-describe('feature: topics', () => {
+describe('feature: topics (labels like tags)', () => {
   function tree() {
     const h = harness()
-    const topic = h.run({ type: 'task/add', task: { title: 'Tax 2025', isTopic: true } })
-    const a = h.run({ type: 'task/add', task: { title: 'Collect receipts', parentId: topic, plannedFor: '2026-03-10' } })
-    const a1 = h.run({ type: 'task/add', task: { title: 'Bank statements', parentId: a } })
-    const loose = h.run({ type: 'task/add', task: { title: 'Loose' } })
+    const topic = h.run({ type: 'topic/add', name: 'Tax 2025' })!
+    const a = h.run({ type: 'task/add', task: { title: 'Collect receipts', topicId: topic, plannedFor: '2026-03-10' } })!
+    const a1 = h.run({ type: 'task/add', task: { title: 'Bank statements', parentId: a } })!
+    const loose = h.run({ type: 'task/add', task: { title: 'Loose' } })!
     return { h, topic, a, a1, loose }
   }
 
-  it('finds the topic of nested sub-tasks', () => {
+  it('is not a task, and sub-tasks inherit their parent topic', () => {
     const { h, topic, a1, loose } = tree()
     const byId = (id: string) => h.data.tasks.find((t) => t.id === id)!
+    expect(h.data.tasks.some((t) => t.id === topic)).toBe(false)
     expect(topicOf(h.data, byId(a1))?.id).toBe(topic)
     expect(topicOf(h.data, byId(loose))).toBeNull()
-    expect(descendantsOf(h.data, topic)).toHaveLength(2)
+    expect(tasksInTopic(h.data, topic)).toHaveLength(2)
   })
 
   it('groups cards into topic lanes, sub-tasks included', () => {
@@ -94,6 +96,30 @@ describe('feature: topics', () => {
     const [card] = topicsForDay(h.data, '2026-03-10')
     expect(card.today.map((t) => t.title)).toEqual(['Collect receipts'])
     expect(card.open).toHaveLength(2)
+  })
+
+  it('deleting a topic keeps its tasks', () => {
+    const { h, topic } = tree()
+    h.run({ type: 'topic/delete', id: topic })
+    expect(h.data.topics).toHaveLength(0)
+    expect(h.data.tasks).toHaveLength(3)
+    expect(h.data.tasks.every((t) => t.topicId === null)).toBe(true)
+  })
+
+  it('converts old topic tasks into topics (and keeps the links)', () => {
+    const d = migrate({
+      schemaVersion: 2,
+      tasks: [
+        { id: 'T', title: 'Moving house', isTopic: true, status: 'done', order: 3 },
+        { id: 'c', title: 'Book the van', parentId: 'T', status: 'todo' },
+        { id: 'x', title: 'Elsewhere', topicId: 'T', status: 'todo' }
+      ]
+    })
+    expect(d.topics.map((t) => [t.id, t.name])).toEqual([['T', 'Moving house']])
+    expect(d.tasks.map((t) => t.id)).toEqual(['c', 'x'])
+    expect(d.tasks.find((t) => t.id === 'c')).toMatchObject({ parentId: null, topicId: 'T' })
+    expect(d.tasks.some((t) => 'isTopic' in t)).toBe(false)
+    expect(migrate(d)).toEqual(d) // running again changes nothing
   })
 })
 
@@ -130,20 +156,7 @@ describe('feature: sorting', () => {
   })
 })
 
-describe('feature: topics picked like tags, and tag columns', () => {
-  it('a directly picked topic wins over the heading and is inherited by sub-tasks', () => {
-    const h = harness()
-    const heading = h.run({ type: 'task/add', task: { title: 'Heading', isTopic: true } })
-    const other = h.run({ type: 'task/add', task: { title: 'Other topic', isTopic: true } })
-    const t = h.run({ type: 'task/add', task: { title: 'Task', parentId: heading } })
-    const sub = h.run({ type: 'task/add', task: { title: 'Sub', parentId: t } })
-    const get = (id: string) => h.data.tasks.find((x) => x.id === id)!
-    expect(topicOf(h.data, get(sub))?.id).toBe(heading)
-    h.run({ type: 'task/update', id: t, patch: { topicId: other } })
-    expect(topicOf(h.data, get(t))?.id).toBe(other)
-    expect(topicOf(h.data, get(sub))?.id).toBe(other)
-  })
-
+describe('feature: tag columns', () => {
   it('shows a task in every tag column it has', () => {
     const h = harness()
     const a = h.run({ type: 'tag/add', name: 'calls' })

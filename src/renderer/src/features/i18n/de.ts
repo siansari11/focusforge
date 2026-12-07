@@ -444,4 +444,10 @@ export const de: Record<string, string> = {
   "from heading": "aus Überschrift",
   "+ New topic…": "+ Neues Thema…",
   "This task is a topic (a heading that groups its sub-tasks)": "Diese Aufgabe ist ein Thema (eine Überschrift, die ihre Unteraufgaben gruppiert)",
+  // topics as labels
+  "from parent task": "von der übergeordneten Aufgabe",
+  "Open the Topics page": "Themen-Seite öffnen",
+  "Tip: open a task and choose or create a topic in its “Topic” field to group it here.": "Tipp: Öffnen Sie eine Aufgabe und wählen oder erstellen Sie im Feld „Thema“ ein Thema, um sie hier zu gruppieren.",
+  "Delete topic (tasks stay)": "Thema löschen (Aufgaben bleiben)",
+  "No topics yet. Add one below, or open a task and pick “+ New topic…” in its Topic field.": "Noch keine Themen. Legen Sie unten eines an oder wählen Sie in einer Aufgabe im Feld „Thema“ „+ Neues Thema…“.",
 }

@@ -40,7 +40,7 @@ export function TasksView({ list, mode }: { list: ListKey; mode: 'list' | 'board
   if (list.kind === 'tag') title = `#${data.tags.find((t) => t.id === list.tagId)?.name ?? 'tag'}`
   if (list.kind === 'context') title = list.context
   if (list.kind === 'search') title = `Search: “${list.query}”`
-  if (list.kind === 'topic') title = data.tasks.find((t) => t.id === list.topicId)?.title ?? 'Topic' // feature: topics
+  if (list.kind === 'topic') title = (data.topics ?? []).find((t) => t.id === list.topicId)?.name ?? tr('Topic') // feature: topics
 
   const canAdd = list.kind !== 'logbook' && list.kind !== 'search' && list.kind !== 'reminders'
 

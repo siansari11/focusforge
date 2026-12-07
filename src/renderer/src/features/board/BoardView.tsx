@@ -179,32 +179,20 @@ export function BoardView({ tasks, list, sortBy = 'manual' }: { tasks: Task[]; l
       ) : (
         <GroupColumns groups={groups} groupBy={groupBy} list={list} sortBy={sortBy} />
       )}
-      {groupBy === 'topic' && !data.tasks.some((t) => t.isTopic) && (
-        <p className="hint board-hint">
-          {tr('Tip: open a task and tick “Topic” to give it its own lane with all its sub-tasks.')}
-        </p>
+      {groupBy === 'topic' && (data.topics ?? []).length === 0 && (
+        <p className="hint board-hint">{tr('Tip: open a task and choose or create a topic in its “Topic” field to group it here.')}</p>
       )}
     </div>
   )
 }
 
 /** Which tasks become cards. */
-function expand(data: AppData, tasks: Task[], groupBy: BoardGroupBy, subCards: boolean): Task[] {
-  if (subCards) return withSubtasks(data, tasks)
-  if (groupBy !== 'topic') return tasks
-  // Topic lanes always show the topic's direct items (and those of nested topics).
-  const out = [...tasks]
-  const seen = new Set(out.map((t) => t.id))
-  for (let i = 0; i < out.length; i++) {
-    if (!out[i].isTopic) continue
-    for (const c of data.tasks.filter((t) => t.parentId === out[i].id))
-      if (!seen.has(c.id)) (seen.add(c.id), out.push(c))
-  }
-  return out
+function expand(data: AppData, tasks: Task[], _groupBy: BoardGroupBy, subCards: boolean): Task[] {
+  return subCards ? withSubtasks(data, tasks) : tasks
 }
 
 function laneDefaults(groupBy: BoardGroupBy, g: BoardGroup): Partial<NewTask> | undefined {
-  if (groupBy === 'topic') return g.topic ? { topicId: g.topic.id, projectId: g.topic.projectId } : undefined
+  if (groupBy === 'topic') return g.topic ? { topicId: g.topic.id } : undefined
   if (groupBy === 'project') return { projectId: g.id || null }
   if (groupBy === 'tag') return g.id ? { tagIds: [g.id] } : undefined
   return undefined

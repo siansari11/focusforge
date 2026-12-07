@@ -28,7 +28,7 @@ export function defaultsForList(list: ListKey, today: string): Partial<NewTask> 
       return { plannedFor: today }
     // feature: topics / statuses
     case 'topic':
-      return { parentId: list.topicId }
+      return { topicId: list.topicId }
     case 'waiting':
       return { status: 'waiting' }
     default:

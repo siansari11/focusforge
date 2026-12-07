@@ -8,6 +8,7 @@ import { addDays, formatDay } from '@shared/dates'
 import { topicsForDay } from '@shared/features/topics'
 import type { Task } from '@shared/types'
 import { Icon } from '../../components/Icon'
+import { seriesColor } from '../../lib/palette'
 import { QuickAdd } from '../../components/QuickAdd'
 import { useToday } from '../../lib/hooks'
 import { listPath, navigate } from '../../lib/router'
@@ -45,7 +46,7 @@ export function TopicsView() {
         {cards.length === 0 ? (
           <div className="empty">
             <Icon name="layers" size={28} />
-            <p>{tr("No topics yet. Open any task and tick “Topic” – its sub-tasks will be grouped here and on the board.")}</p>
+            <p>{tr("No topics yet. Add one below, or open a task and pick “+ New topic…” in its Topic field.")}</p>
             <NewTopic />
           </div>
         ) : (
@@ -58,11 +59,12 @@ export function TopicsView() {
                   <section key={topic.id} className="chart-card topic-card">
                     <header className="topic-card-head">
                       <button className="link-btn" onClick={() => navigate(listPath({ kind: 'topic', topicId: topic.id }, 'board'))}>
-                        <Icon name="layers" size={15} /> <strong>{topic.title}</strong>
+                        <span className="project-dot" style={{ background: seriesColor(topic.colorIndex) }} /> <strong>{topic.name}</strong>
                       </button>
                       <span className="nav-count">
                         {done}/{total}
                       </span>
+                      <TopicMenu id={topic.id} name={topic.name} colorIndex={topic.colorIndex} />
                     </header>
                     <div className="bar small">
                       <div className="bar-fill" style={{ width: `${pct}%` }} />
@@ -75,7 +77,7 @@ export function TopicsView() {
                         <TopicItems tasks={later} />
                       </details>
                     )}
-                    <QuickAdd list={{ kind: 'topic', topicId: topic.id }} today={today} compact placeholder={tr("Add to this topic")} extra={{ plannedFor: day, projectId: topic.projectId }} />
+                    <QuickAdd list={{ kind: 'topic', topicId: topic.id }} today={today} compact placeholder={tr("Add to this topic")} extra={{ plannedFor: day, topicId: topic.id }} />
                   </section>
                 )
               })}
@@ -113,7 +115,7 @@ function NewTopic() {
       className="new-topic"
       onSubmit={(e) => {
         e.preventDefault()
-        if (name.trim()) void dispatch({ type: 'task/add', task: { title: name.trim(), isTopic: true, estimatedPomodoros: 0 } })
+        if (name.trim()) void dispatch({ type: 'topic/add', name: name.trim() })
         setName('')
       }}
     >
@@ -122,5 +124,43 @@ function NewTopic() {
         <Icon name="plus" size={14} />{' '}{tr("Add topic")}
       </button>
     </form>
+  )
+}
+
+/** Rename, recolour or delete a topic (its tasks stay, just without the topic). */
+function TopicMenu({ id, name, colorIndex }: { id: string; name: string; colorIndex: number }) {
+  const [renaming, setRenaming] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  if (renaming)
+    return (
+      <input
+        autoFocus
+        className="topic-rename"
+        defaultValue={name}
+        onBlur={(e) => {
+          if (e.target.value.trim()) void dispatch({ type: 'topic/update', id, patch: { name: e.target.value.trim() } })
+          setRenaming(false)
+        }}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      />
+    )
+  return (
+    <span className="topic-menu">
+      <button className="icon-btn" aria-label={tr('Rename')} onClick={() => setRenaming(true)}>
+        <Icon name="edit" size={13} />
+      </button>
+      <button className="icon-btn" aria-label={tr('Change colour')} onClick={() => void dispatch({ type: 'topic/update', id, patch: { colorIndex: (colorIndex + 1) % 8 } })}>
+        <span className="project-dot" style={{ background: seriesColor(colorIndex) }} />
+      </button>
+      {confirm ? (
+        <button className="btn small danger" onClick={() => void dispatch({ type: 'topic/delete', id })}>
+          {tr('Delete topic (tasks stay)')}
+        </button>
+      ) : (
+        <button className="icon-btn" aria-label={tr('Delete')} onClick={() => setConfirm(true)}>
+          <Icon name="trash" size={13} />
+        </button>
+      )}
+    </span>
   )
 }

@@ -21,7 +21,7 @@ export const de: GuideSet = {
     { term: 'Aufgabe', emoji: '📝', text: 'Alles, was Sie erledigen möchten, ob groß oder klein. „Briefmarken kaufen“ ist eine Aufgabe. „Bericht schreiben“ auch.' },
     { term: 'Unteraufgabe', emoji: '🪜', text: 'Ein kleiner Schritt in einer größeren Aufgabe. „Bericht schreiben“ könnte „Zahlen sammeln“ und „Zusammenfassung schreiben“ enthalten.' },
     { term: 'Projekt', emoji: '📁', text: 'Ein Ordner für Aufgaben, die zusammengehören, zum Beispiel „Garten“ oder „Jobsuche“. Jedes Projekt hat eine eigene Farbe.' },
-    { term: 'Thema', emoji: '🗂️', text: 'Eine Aufgabe mit vielen Schritten, etwa „Steuererklärung 2025“. Auf dem Board bekommt ein Thema eine eigene Zeile mit allen Schritten.' },
+    { term: 'Thema', emoji: '🗂️', text: 'Eine Beschriftung für ein größeres Vorhaben, etwa „Steuererklärung 2025“ – ähnlich wie ein Schlagwort. Aufgaben mit demselben Thema werden auf dem Board und der Themen-Seite zusammen angezeigt.' },
     { term: 'Status', emoji: '🚦', text: 'Wo eine Aufgabe steht: Zu erledigen, In Arbeit, Wartend (auf jemanden), Blockiert (etwas steht im Weg), In Prüfung, Erledigt.' },
     { term: 'Erinnerung', emoji: '⏰', text: 'Ein kleiner Stups zu einer Zeit, die Sie wählen – damit Sie nicht alles im Kopf behalten müssen.' },
     { term: 'Pomodoro', emoji: '🍅', text: '25 Minuten konzentriert arbeiten, dann 5 Minuten Pause. Benannt nach einer Küchenuhr in Tomatenform.' },
@@ -159,7 +159,7 @@ export const de: GuideSet = {
         'Ein Thema ist wie eine beschriftete Kiste, etwa „Steuererklärung 2025“. Alles, was dazugehört, kommt in diese Kiste.',
         'Auf dem Board bekommt jedes Thema eine eigene Zeile, und der Tab „Themen“ zeigt, was heute bei jedem Thema ansteht.'
       ],
-      steps: ['Öffnen Sie die große Aufgabe und setzen Sie den Haken bei „Thema“.', 'Fügen Sie die Schritte als Unteraufgaben hinzu.', 'Öffnen Sie den Tab „Themen“, um jedes Thema und das Heutige zu sehen.'],
+      steps: ['Öffnen Sie eine Aufgabe und suchen Sie das Feld „Thema“.', 'Wählen Sie ein Thema – oder „+ Neues Thema…“ und geben Sie einen Namen ein, wie bei einem Schlagwort.', 'Geben Sie den anderen Aufgaben dasselbe Thema. Ihre Unteraufgaben gehören automatisch dazu.', 'Öffnen Sie den Tab „Themen“, um jedes Thema und das Heutige zu sehen.'],
       example: 'Thema „Umzug“ mit den Schritten „Transporter buchen“, „Adresse bei der Bank ändern“, „Küche einpacken“.',
       showMe: [{ target: 'tab-topics', title: 'Themen', text: 'Alle Ihre Themen, Tag für Tag.' }]
     },

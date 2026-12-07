@@ -51,8 +51,8 @@ export const helpDe: Record<string, string> = {
   'Hard to get started? Start the timer: 25 minutes of work, then a short break. Small, calm steps add up – and you don’t have to think about the clock.':
     'Schwer, anzufangen? Starten Sie den Timer: 25 Minuten Arbeit, dann eine kurze Pause. Kleine, ruhige Schritte summieren sich – und Sie müssen nicht auf die Uhr achten.',
   'Topics for bigger things': 'Themen für größere Vorhaben',
-  'Something big, like a tax return or a move? Make it a topic and put the small steps under it. Here you see each topic day by day.':
-    'Etwas Großes, wie eine Steuererklärung oder ein Umzug? Machen Sie es zum Thema und legen Sie die kleinen Schritte darunter. Hier sehen Sie jedes Thema Tag für Tag.',
+  'Something big, like a tax return or a move? Give its tasks the same topic, like a label. Here you see each topic day by day.':
+    'Etwas Großes, wie eine Steuererklärung oder ein Umzug? Geben Sie den Aufgaben dasselbe Thema, wie eine Beschriftung. Hier sehen Sie jedes Thema Tag für Tag.',
   'Your week at a glance': 'Ihre Woche auf einen Blick',
   'At the end of the week, look back here: what you finished, where your time went, and what is still waiting for someone.':
     'Schauen Sie am Ende der Woche hier zurück: was Sie erledigt haben, wohin Ihre Zeit ging und was noch auf jemanden wartet.',

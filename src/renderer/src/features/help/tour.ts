@@ -38,7 +38,7 @@ export const TOUR: SpotStep[] = [
   {
     target: 'tab-topics',
     title: 'Topics for bigger things',
-    text: 'Something big, like a tax return or a move? Make it a topic and put the small steps under it. Here you see each topic day by day.'
+    text: 'Something big, like a tax return or a move? Give its tasks the same topic, like a label. Here you see each topic day by day.'
   },
   {
     target: 'tab-summary',

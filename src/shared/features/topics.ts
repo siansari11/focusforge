@@ -1,8 +1,9 @@
 /**
  * Feature: topics, independent sub-tasks and board grouping.
  *
- * Any task can be marked as a topic (`isTopic`). Its sub-tasks (at any depth)
- * belong to that topic. Boards can then be grouped by topic or by project,
+ * Topics are labels like tags (`data.topics`), not tasks. A task gets one via
+ * `topicId`; sub-tasks without their own inherit their parent's. Boards can be
+ * grouped by topic, project or tag,
  * either as swimlanes (rows of status columns, like Jira) or as one column
  * per group. Sub-tasks can be shown as their own cards.
  *
@@ -10,7 +11,7 @@
  * `src/renderer/src/features/topics/`, and the lines marked `feature: topics`.
  */
 import { dayOf } from '../dates'
-import { CLOSED_STATUSES, type AppData, type ID, type ISODate, type Task } from '../types'
+import { CLOSED_STATUSES, type AppData, type ID, type ISODate, type Task, type Topic } from '../types'
 
 export type BoardGroupBy = 'none' | 'topic' | 'project' | 'tag'
 export type BoardLayout = 'swimlanes' | 'columns'
@@ -20,27 +21,23 @@ export interface BoardGroup {
   id: ID
   title: string
   colorIndex: number | null
-  /** The topic task itself (topic grouping only). */
-  topic: Task | null
+  /** The topic (topic grouping only). */
+  topic: Topic | null
   tasks: Task[]
 }
 
 const NO_GROUP = ''
 
-/**
- * The task's topic: one picked directly (`topicId`, like a tag) wins; otherwise
- * the nearest ancestor (or the task itself) marked as a topic, like a heading.
- * A parent's directly picked topic is inherited by its sub-tasks.
- */
-export function topicOf(data: AppData, task: Task): Task | null {
+/** The task's topic: its own `topicId`, otherwise the nearest parent's. */
+export function topicOf(data: AppData, task: Task): Topic | null {
   const byId = new Map(data.tasks.map((t) => [t.id, t]))
+  const topicById = new Map((data.topics ?? []).map((t) => [t.id, t]))
   let cur: Task | undefined = task
   const seen = new Set<ID>()
   while (cur && !seen.has(cur.id)) {
-    if (cur.isTopic) return cur
     if (cur.topicId) {
-      const picked = byId.get(cur.topicId)
-      if (picked?.isTopic) return picked
+      const topic = topicById.get(cur.topicId)
+      if (topic) return topic
     }
     seen.add(cur.id)
     cur = cur.parentId ? byId.get(cur.parentId) : undefined
@@ -64,11 +61,11 @@ export function descendantsOf(data: AppData, id: ID): Task[] {
 
 /** Everything that belongs to a topic: its sub-tasks plus tasks assigned to it directly. */
 export function tasksInTopic(data: AppData, topicId: ID): Task[] {
-  return data.tasks.filter((t) => t.id !== topicId && topicOf(data, t)?.id === topicId)
+  return data.tasks.filter((t) => topicOf(data, t)?.id === topicId)
 }
 
-export function topics(data: AppData, { includeClosed = false } = {}): Task[] {
-  return data.tasks.filter((t) => t.isTopic && (includeClosed || !CLOSED_STATUSES.includes(t.status))).sort((a, b) => a.order - b.order)
+export function topics(data: AppData): Topic[] {
+  return [...(data.topics ?? [])].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
 }
 
 /** Add the sub-tasks of every given task so each can be its own card. */
@@ -86,7 +83,7 @@ export function withSubtasks(data: AppData, tasks: Task[]): Task[] {
   return out
 }
 
-/** Split tasks into groups (topic or project). Topic tasks themselves become group headers, not cards. */
+/** Split tasks into groups (topic, project or tag). */
 export function groupTasks(data: AppData, tasks: Task[], by: BoardGroupBy): BoardGroup[] {
   if (by === 'none') return [{ id: NO_GROUP, title: '', colorIndex: null, topic: null, tasks }]
   const groups = new Map<ID, BoardGroup>()
@@ -96,12 +93,9 @@ export function groupTasks(data: AppData, tasks: Task[], by: BoardGroupBy): Boar
     return g
   }
   if (by === 'topic') {
-    // Show every open topic in scope as a lane, even if empty.
-    for (const t of tasks.filter((x) => x.isTopic)) ensure(t.id, () => ({ id: t.id, title: t.title, colorIndex: colorOfTopic(data, t), topic: t }))
     for (const t of tasks) {
-      if (t.isTopic) continue
       const topic = topicOf(data, t)
-      if (topic) ensure(topic.id, () => ({ id: topic.id, title: topic.title, colorIndex: colorOfTopic(data, topic), topic })).tasks.push(t)
+      if (topic) ensure(topic.id, () => ({ id: topic.id, title: topic.name, colorIndex: topic.colorIndex, topic })).tasks.push(t)
       else ensure(NO_GROUP, () => ({ id: NO_GROUP, title: 'No topic', colorIndex: null, topic: null })).tasks.push(t)
     }
   } else if (by === 'tag') {
@@ -126,12 +120,8 @@ export function groupTasks(data: AppData, tasks: Task[], by: BoardGroupBy): Boar
   return [...groups.values()].sort((a, b) => order(a) - order(b))
 }
 
-function colorOfTopic(data: AppData, topic: Task): number | null {
-  return topic.projectId ? (data.projects.find((p) => p.id === topic.projectId)?.colorIndex ?? null) : null
-}
-
 /** For the Topics page: open work under each topic that is relevant on `day`. */
-export function topicsForDay(data: AppData, day: ISODate): Array<{ topic: Task; today: Task[]; open: Task[]; done: number; total: number }> {
+export function topicsForDay(data: AppData, day: ISODate): Array<{ topic: Topic; today: Task[]; open: Task[]; done: number; total: number }> {
   return topics(data).map((topic) => {
     const items = tasksInTopic(data, topic.id)
     const open = items.filter((t) => !CLOSED_STATUSES.includes(t.status))

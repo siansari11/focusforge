@@ -7,9 +7,9 @@
  * Adding a feature that changes data = add an action type here, handle it in
  * `reduce`, write a test. No IPC plumbing needed.
  */
-import { makeProject, makeTag, makeTask } from './defaults'
+import { makeProject, makeTag, makeTopic, makeTask } from './defaults'
 import { migrate } from './migrations'
-import { DEVICE_LOCAL_SETTINGS, type AppData, type FocusSession, type ID, type Project, type Settings, type Tag, type Task, type TaskStatus, type Tombstone } from './types'
+import { DEVICE_LOCAL_SETTINGS, type AppData, type FocusSession, type ID, type Project, type Settings, type Tag, type Task, type Topic, type TaskStatus, type Tombstone } from './types'
 
 export type NewTask = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>> & { title: string }
 export type NewProject = Partial<Omit<Project, 'id' | 'createdAt'>> & { name: string }
@@ -28,6 +28,10 @@ export type Action =
   | { type: 'tag/add'; name: string; colorIndex?: number }
   | { type: 'tag/update'; id: ID; patch: Partial<Omit<Tag, 'id'>> }
   | { type: 'tag/delete'; id: ID }
+  // feature: topics
+  | { type: 'topic/add'; name: string; colorIndex?: number }
+  | { type: 'topic/update'; id: ID; patch: Partial<Omit<Topic, 'id'>> }
+  | { type: 'topic/delete'; id: ID }
   | { type: 'session/record'; session: Omit<FocusSession, 'id'> }
   | { type: 'settings/update'; patch: DeepPartial<Settings> }
   | { type: 'data/replace'; data: unknown }
@@ -149,6 +153,38 @@ export function reduce(data: AppData, action: Action, ctx: ReduceContext): Reduc
           tasks: data.tasks.map((t) =>
             t.tagIds.includes(action.id) ? { ...t, tagIds: t.tagIds.filter((x) => x !== action.id), updatedAt: ctx.now } : t
           ),
+          tombstones: bury(data.tombstones, [action.id], ctx.now)
+        }
+      }
+
+    // feature: topics – labels like tags
+    case 'topic/add': {
+      const existing = data.topics.find((t) => t.name.toLowerCase() === action.name.trim().toLowerCase())
+      if (existing) return { data, createdId: existing.id }
+      const id = ctx.newId()
+      const topic = makeTopic(
+        {
+          id,
+          name: action.name.trim() || 'Topic',
+          colorIndex: action.colorIndex ?? nextColorIndex(data.topics.map((t) => t.colorIndex)),
+          order: Math.max(0, ...data.topics.map((t) => t.order)) + 1
+        },
+        ctx.now
+      )
+      return { data: { ...data, topics: [...data.topics, topic] }, createdId: id }
+    }
+
+    case 'topic/update':
+      return {
+        data: { ...data, topics: data.topics.map((t) => (t.id === action.id ? { ...t, ...action.patch, id: t.id, updatedAt: ctx.now } : t)) }
+      }
+
+    case 'topic/delete':
+      return {
+        data: {
+          ...data,
+          topics: data.topics.filter((t) => t.id !== action.id),
+          tasks: data.tasks.map((t) => (t.topicId === action.id ? { ...t, topicId: null, updatedAt: ctx.now } : t)),
           tombstones: bury(data.tombstones, [action.id], ctx.now)
         }
       }

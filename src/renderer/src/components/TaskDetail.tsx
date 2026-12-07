@@ -79,7 +79,7 @@ function TaskEditor({ task }: { task: Task }) {
       </header>
 
       <div className="detail-body">
-        {task.status !== 'done' && task.status !== 'cancelled' && !task.isTopic && (
+        {task.status !== 'done' && task.status !== 'cancelled' && (
           <button
             className="btn primary block"
             onClick={() => {

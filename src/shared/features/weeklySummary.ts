@@ -79,12 +79,12 @@ export function weeklySummary(data: AppData, anyDayInWeek: ISODate, today: ISODa
 
   const topicCounts = new Map<string, number>()
   for (const t of completed) {
-    const title = topicOf(data, t)?.title ?? 'No topic'
+    const title = topicOf(data, t)?.name ?? 'No topic'
     topicCounts.set(title, (topicCounts.get(title) ?? 0) + 1)
   }
   const byTopic = [...topicCounts.entries()].map(([title, count]) => ({ title, count })).sort((a, b) => b.count - a.count)
 
-  const open = data.tasks.filter((t) => !CLOSED_STATUSES.includes(t.status) && !t.isTopic)
+  const open = data.tasks.filter((t) => !CLOSED_STATUSES.includes(t.status))
   const openByStatus = (['todo', 'next', 'doing', 'waiting', 'blocked', 'review'] as TaskStatus[]).map((status) => ({ status, label: STATUS_LABELS[status], count: open.filter((t) => t.status === status).length }))
   const overdue = open.filter((t) => t.dueDate !== null && t.dueDate < today)
   const waitingOrBlocked = open.filter((t) => t.status === 'waiting' || t.status === 'blocked')

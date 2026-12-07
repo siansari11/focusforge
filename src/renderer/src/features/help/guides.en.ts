@@ -21,7 +21,7 @@ export const en: GuideSet = {
     { term: 'Task', emoji: '📝', text: 'Anything you want to do, big or small. “Buy stamps” is a task. So is “Write the report”.' },
     { term: 'Sub-task', emoji: '🪜', text: 'A small step inside a bigger task. “Write the report” could have “Collect the numbers” and “Write the summary”.' },
     { term: 'Project', emoji: '📁', text: 'A folder for tasks that belong together, like “Garden” or “Job search”. Each project gets its own colour.' },
-    { term: 'Topic', emoji: '🗂️', text: 'A task that holds many steps, like “Tax return 2025”. On the board, a topic gets its own row with all its steps.' },
+    { term: 'Topic', emoji: '🗂️', text: 'A label for a bigger theme, like “Tax return 2025” – similar to a tag. Give tasks the same topic and they are grouped together on the board and the Topics page.' },
     { term: 'Status', emoji: '🚦', text: 'Where a task stands: To do, Doing, Waiting (for someone), Blocked (something is in the way), In review, Done.' },
     { term: 'Reminder', emoji: '⏰', text: 'A little nudge at a time you choose, so you don’t have to keep everything in your head.' },
     { term: 'Pomodoro', emoji: '🍅', text: '25 minutes of focused work, then 5 minutes of rest. Named after a tomato-shaped kitchen timer.' },
@@ -159,7 +159,7 @@ export const en: GuideSet = {
         'A topic is like a box with a label, for example “Tax return 2025”. Everything that belongs to it goes in the box.',
         'On the board, each topic gets its own row, and the “Topics” tab shows what is on today for each one.'
       ],
-      steps: ['Open the big task and tick “Topic”.', 'Add the steps as sub-tasks.', 'Open the “Topics” tab to see each topic and what is due today.'],
+      steps: ['Open a task and find the “Topic” field.', 'Choose a topic – or pick “+ New topic…” and type a name, like a tag.', 'Give the other tasks the same topic. Their sub-tasks belong to it too.', 'Open the “Topics” tab to see each topic and what is due today.'],
       example: 'Topic “Moving house” with steps “Book the van”, “Change address at the bank”, “Pack the kitchen”.',
       showMe: [{ target: 'tab-topics', title: 'Topics', text: 'All your topics, day by day.' }]
     },

@@ -1,4 +1,4 @@
-import type { AppData, Settings, Task, Project, Tag } from './types'
+import type { AppData, Settings, Task, Project, Tag, Topic } from './types'
 
 export const SCHEMA_VERSION = 2
 
@@ -45,6 +45,7 @@ export function emptyData(): AppData {
     tasks: [],
     projects: [],
     tags: [],
+    topics: [],
     sessions: [],
     settings: structuredClone(DEFAULT_SETTINGS),
     settingsUpdatedAt: EPOCH,
@@ -70,7 +71,6 @@ export function makeTask(partial: Partial<Task> & Pick<Task, 'id' | 'title'>, no
     completedPomodoros: 0,
     focusSeconds: 0,
     completedAt: null,
-    isTopic: false,
     topicId: null,
     statusNote: '',
     remindAt: null,
@@ -95,6 +95,10 @@ export function makeProject(partial: Partial<Project> & Pick<Project, 'id' | 'na
     updatedAt: partial.createdAt ?? now,
     ...partial
   }
+}
+
+export function makeTopic(partial: Partial<Topic> & Pick<Topic, 'id' | 'name'>, now: string = EPOCH): Topic {
+  return { colorIndex: 0, order: 0, updatedAt: now, ...partial }
 }
 
 export function makeTag(partial: Partial<Tag> & Pick<Tag, 'id' | 'name'>, now: string = EPOCH): Tag {
